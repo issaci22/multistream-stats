@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Built against | Windows: OBS Studio **33.0.1** SDK (libobs API 33). Linux: the `obs-studio` **33.0.0** package for Ubuntu 26.04 from the official OBS PPA. |
+| Built against | Windows: OBS Studio **33.0.1** SDK (libobs API 33). Linux: the `obs-studio` **33.0.2** package for Ubuntu 26.04 from the official OBS PPA. |
 | Supported | OBS Studio **33.x** |
 | Older OBS (32 and earlier) | Not supported: OBS refuses to load a plugin built for a newer libobs ("compiled with newer libobs"). |
 | Newer OBS (34+) | Not verified. The Windows build may load in a later OBS if its API stays compatible; the Linux build is tied to the OBS 33 package it was built against (the .deb requires `obs-studio` 33.x). A new build will be published after testing with each new OBS major version. |
@@ -36,12 +36,12 @@ What has actually been checked for each platform. "CI VM" means a GitHub Actions
 
 | | Windows x64 | Ubuntu 26.04 x86_64 |
 |---|---|---|
-| Compiled | Yes (MSVC 14.51, OBS 33.0.1 SDK) | Yes (CI VM: GCC, `obs-studio` 33.0.0 from the official OBS PPA, system Qt 6) |
+| Compiled | Yes (MSVC 14.51, OBS 33.0.1 SDK) | Yes (CI VM: GCC, `obs-studio` 33.0.2 from the official OBS PPA, system Qt 6) |
 | Unit tests | Pass | Pass (CI VM) |
 | Packages built and verified (contents, checksums) | Yes (installer and ZIP) | Yes (CI VM: .deb and .tar.xz; files compared with the build, no debug symbols inside, checksums) |
 | Installer or package tested (install, upgrade, uninstall, settings kept) | Portable OBS: yes (install, reinstall, upgrade from 1.0.1, downgrade guard, refusal while OBS runs, uninstall). Standard OBS: yes on a CI VM¹ (official OBS 33.0.1 installer; silent install, plugin loads, uninstall, settings kept) | .deb: install, reinstall, removal, settings kept (CI VM). .tar.xz: per-user install (CI VM) |
 | Full isolated regression (mock outputs, DPI scales, layouts, lag window, real Aitum to a loopback server) | Pass | – |
-| Plugin loads in OBS, dock registers | Yes (isolated OBS 33.0.1 copies; CI VMs¹ with portable and standard OBS 33.0.1) | Yes (CI VM: OBS 33.0.0, installed from the .deb and from the .tar.xz) |
+| Plugin loads in OBS, dock registers | Yes (isolated OBS 33.0.1 copies; CI VMs¹ with portable and standard OBS 33.0.1) | Yes (CI VM: OBS 33.0.2, installed from the .deb and from the .tar.xz) |
 | Loads on a real computer | Yes (maintainer's PC, OBS 33.0.3 portable, including recordings up to 58 minutes) | not yet |
 | Real-world streaming | Not yet with 1.3.0 (1.1.0: yes, OBS 33.0.1 + Aitum Multistream 1.0.9, live destination) | not yet |
 
