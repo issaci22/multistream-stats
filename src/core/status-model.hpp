@@ -3,6 +3,8 @@
 
 #include "metric.hpp"
 
+#include <cstdint>
+
 namespace msd {
 
 enum class OutputState {
@@ -35,6 +37,8 @@ constexpr double FpsDangerRatio = 0.80;    // FPS < 80 % of target
 constexpr double RenderWarningRatio = 0.75; // render time > 75 % of frame interval
 constexpr double CongestionWarning = 0.3333; // status bar "mediocre"
 constexpr double CongestionDanger = 0.6667;  // status bar "bad"
+constexpr uint64_t DiskWarningBytes = 5ULL * 1024 * 1024 * 1024; // free space < 5 GiB
+constexpr uint64_t DiskDangerBytes = 1ULL * 1024 * 1024 * 1024;  // free space < 1 GiB
 } // namespace Thresholds
 
 bool isRunning(OutputState s);    // Connecting / Live / Reconnecting / Stopping
@@ -46,5 +50,7 @@ Health percentHealth(const Metric<double> &pct);
 Health congestionHealth(const Metric<double> &congestion);
 Health fpsHealth(const Metric<double> &fps, double targetFps);
 Health renderTimeHealth(const Metric<double> &renderMs, double targetFps);
+// Free disk space, native Stats dock colors (Good means "no color").
+Health diskSpaceHealth(const Metric<uint64_t> &freeBytes);
 
 } // namespace msd

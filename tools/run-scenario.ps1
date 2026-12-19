@@ -162,9 +162,12 @@ function Get-TickBlock([string]$checkpoint) {
     for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match "\[msd-mock\] CHECKPOINT $([regex]::Escape($checkpoint))\s*$") { $idx = $i; break } }
     if ($idx -lt 0) { return $null }
     $rows = @{}
+    $recording = @{}
     for ($j = $idx + 1; $j -lt $lines.Count; $j++) {
         if ($lines[$j] -match '\[multistream-stats\] tick row ') { $f = ConvertFrom-TickLine $lines[$j]; $rows[$f['key']] = $f }
-        elseif ($lines[$j] -match '\[multistream-stats\] tick summary ') { return @{ rows = $rows; summary = (ConvertFrom-TickLine $lines[$j]); line = $j } }
+        # 1.2.0: OBS's recording output, logged just before the summary line.
+        elseif ($lines[$j] -match '\[multistream-stats\] tick recording ') { $recording = ConvertFrom-TickLine $lines[$j] }
+        elseif ($lines[$j] -match '\[multistream-stats\] tick summary ') { return @{ rows = $rows; recording = $recording; summary = (ConvertFrom-TickLine $lines[$j]); line = $j } }
     }
     return $null
 }
@@ -190,6 +193,12 @@ foreach ($step in ($spec.steps | Where-Object { $_.action -eq 'checkpoint' -and 
         foreach ($fe in $step.expect.summary.PSObject.Properties) {
             $actual = $block.summary[$fe.Name]
             $results.Add([pscustomobject]@{ checkpoint = $step.name; target = 'summary'; field = $fe.Name; expected = "$($fe.Value)"; actual = "$actual"; pass = (Test-Value $actual "$($fe.Value)") })
+        }
+    }
+    if ($step.expect.recording) {
+        foreach ($fe in $step.expect.recording.PSObject.Properties) {
+            $actual = $block.recording[$fe.Name]
+            $results.Add([pscustomobject]@{ checkpoint = $step.name; target = 'recording'; field = $fe.Name; expected = "$($fe.Value)"; actual = "$actual"; pass = (Test-Value $actual "$($fe.Value)") })
         }
     }
 }
@@ -225,7 +234,7 @@ $global = [ordered]@{
     monitoring_started   = [bool]($text -match '\[multistream-stats\] monitoring started')
     monitoring_stopped   = [bool]($text -match '\[multistream-stats\] monitoring stopped')
     plugin_unloaded      = [bool]($text -match '\[multistream-stats\] unloaded')
-    plugin_warnings      = @($lines | Where-Object { $_ -match '\[multistream-stats\]' -and $_ -match '(?i)warning|error|fail' -and $_ -notmatch 'tick (row|summary)' }).Count
+    plugin_warnings      = @($lines | Where-Object { $_ -match '\[multistream-stats\]' -and $_ -match '(?i)warning|error|fail' -and $_ -notmatch 'tick (row|summary|recording)' }).Count
     memory_leaks         = $leaks
     new_crash_dumps      = $newCrashes.Count
     tick_timing          = (($lines | Where-Object { $_ -match '\[multistream-stats\] statistics ticks' }) -replace '^.*statistics ticks: ', '')

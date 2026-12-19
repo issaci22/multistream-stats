@@ -76,7 +76,7 @@ All three scripts verify their output after packaging (extract again, compare ev
 
 Release assets are the Windows installer and manual ZIP, the Linux .deb and manual .tar.xz, a source archive and `SHA256SUMS.txt`. Debug-symbol archives stay CI artifacts.
 
-**Windows release payloads are pinned.** `tools\package-windows.ps1` refuses to package a version unless its DLL and data files match `packaging/windows/known-good-payloads.json`, the hashes of the build that was tested end to end. CI packages its own build with `-AllowUnpinned` to test the pipeline; those packages are never released. For 1.1.0 the Windows release assets are built locally from the pinned DLL, the exact file that passed the full isolated regression and the installer tests.
+**Windows release payloads are pinned.** `tools\package-windows.ps1` refuses to package a version unless its DLL and data files match `packaging/windows/known-good-payloads.json`, the hashes of the build that was tested end to end. CI packages its own build with `-AllowUnpinned` to test the pipeline; those packages are never released. The Windows release assets are built locally from the pinned DLL, the exact file that passed the full isolated regression and the installer tests (`tools\package-windows.ps1 -Payload <folder>`, then `tools\test-windows-installer.ps1`).
 
 ## Continuous integration
 
@@ -98,8 +98,8 @@ The official OBS downloads and Inno Setup used by CI are pinned by SHA-256 (Inno
 1. Update `buildspec.json` and `data/manifest.json` (version), `CHANGELOG.md`, `COMPATIBILITY.md` (verification status) and `docs/release-notes/<version>.md`.
 2. Push, let **Build and test** pass, and review its artifacts and smoke results.
 3. Tag the reviewed commit `v<version>` and push the tag.
-4. Run **Release (draft only)** with the tag and the reviewed run's ID. It checks that the run built the tag's commit and succeeded, refuses placeholder identifiers, attaches the Linux .deb and manual .tar.xz from that run and a source archive, checks that only allowed files are in the draft, writes `SHA256SUMS.txt` and the notes, and creates the draft. macOS packages are attached only with **include_macos** (not for 1.1.0).
-5. For 1.1.0: upload the locally built Windows assets to the draft, then run the workflow again with `mode=refresh-checksums`. It verifies that the Windows ZIP contains the pinned, tested DLL and rewrites the checksums.
+4. Run **Release (draft only)** with the tag and the reviewed run's ID. It checks that the run built the tag's commit and succeeded, refuses placeholder identifiers, attaches the Linux .deb and manual .tar.xz from that run and a source archive, checks that only allowed files are in the draft, writes `SHA256SUMS.txt` and the notes, and creates the draft. macOS packages are attached only with **include_macos** (not released so far).
+5. Upload the locally built Windows assets to the draft, then run the workflow again with `mode=refresh-checksums`. It verifies that the Windows ZIP contains the pinned, tested DLL and rewrites the checksums.
 6. Review the draft and publish it by hand.
 
 ## Code signing (not set up yet)

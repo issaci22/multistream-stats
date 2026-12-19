@@ -5,6 +5,7 @@
 
 #include <core/aggregate.hpp>
 #include <core/format.hpp>
+#include <core/recording.hpp>
 
 #include <obs.hpp>
 #include <util/platform.h>
@@ -34,6 +35,23 @@ bool enumOutputsProc(void *param, obs_output_t *output)
 	if (ctx->known->find(output) == ctx->known->end())
 		ctx->fresh.push_back(obs_output_get_weak_output(output));
 	return true;
+}
+
+const char *recordingStateName(RecordingState s)
+{
+	switch (s) {
+	case RecordingState::Inactive:
+		return "Inactive";
+	case RecordingState::Starting:
+		return "Starting";
+	case RecordingState::Recording:
+		return "Recording";
+	case RecordingState::Paused:
+		return "Paused";
+	case RecordingState::Stopping:
+		return "Stopping";
+	}
+	return "?";
 }
 
 const char *stateName(OutputState s)
@@ -168,6 +186,16 @@ void StatsCollector::handleFrontendEvent(enum obs_frontend_event event)
 	case OBS_FRONTEND_EVENT_PROFILE_RENAMED:
 		discover();
 		refreshAitumConfig(os_gettime_ns(), true);
+		break;
+	case OBS_FRONTEND_EVENT_RECORDING_STARTING:
+	case OBS_FRONTEND_EVENT_RECORDING_STARTED:
+	case OBS_FRONTEND_EVENT_RECORDING_STOPPING:
+	case OBS_FRONTEND_EVENT_RECORDING_STOPPED:
+	case OBS_FRONTEND_EVENT_RECORDING_PAUSED:
+	case OBS_FRONTEND_EVENT_RECORDING_UNPAUSED:
+		// Timestamped now (exact start/stop/pause times), applied at the next
+		// statistics tick together with the polled state.
+		recording_.onFrontendEvent(event, os_gettime_ns());
 		break;
 	default:
 		break;
@@ -329,6 +357,7 @@ void StatsCollector::onStatsTimer()
 
 	registry_.update(now, live, vanished_);
 	vanished_.clear();
+	recording_.sample(now);
 
 	// Aitum destination list changes when outputs are started/stopped or
 	// renamed; re-query on changes and periodically while visible.
@@ -380,6 +409,8 @@ void StatsCollector::publish(uint64_t nowNs)
 	}
 	if (system_)
 		snap.system = system_->sample(nowNs);
+	snap.recording = recording_.snapshot(nowNs);
+	snap.system.diskFullInSec = diskFullIn(snap.system.diskFreeBytes, snap.recording);
 	snap.summary = computeSummary(snap.rows, snap.system);
 	snap.aitumLoaded = aitum_.aitumLoaded();
 	snap.aitumConfigAvailable = aitumConfigKnown_;
@@ -415,6 +446,21 @@ void StatsCollector::logTick(const std::vector<RowSnapshot> &all, const DockSnap
 			 r.durationNs.has() ? std::to_string(r.durationNs.value() / 1'000'000ULL).c_str() : "na",
 			 (int)r.startSource, r.stopCode);
 	}
+	// 1.2.0: OBS's recording output and the disk estimate. Logged before the
+	// summary line, which ends a tick block for the scenario checkpoints.
+	const RecordingSnapshot &rec = snap.recording;
+	auto nsToMs = [](const Metric<uint64_t> &m) {
+		return m.has() ? std::to_string(m.value() / 1'000'000ULL) : std::string("na");
+	};
+	msd::log(LOG_INFO,
+		 "tick recording state=%s session=%d running=%d start=%d bytes=%s kbps=%s avg=%s estimate=%s "
+		 "duration_ms=%s paused_ms=%llu disk_free=%s disk_full_s=%s",
+		 recordingStateName(rec.state), rec.hasSession ? 1 : 0, rec.running ? 1 : 0, (int)rec.startSource,
+		 metricText(rec.bytes).c_str(), metricText(rec.kbps).c_str(), metricText(rec.avgKbps).c_str(),
+		 metricText(rec.estimateKbps).c_str(), nsToMs(rec.durationNs).c_str(),
+		 (unsigned long long)(rec.pausedNs / 1'000'000ULL), metricText(snap.system.diskFreeBytes).c_str(),
+		 metricText(snap.system.diskFullInSec).c_str());
+
 	const SummarySnapshot &s = snap.summary;
 	const SystemSnapshot &y = snap.system;
 	msd::log(LOG_INFO,

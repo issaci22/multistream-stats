@@ -1,5 +1,5 @@
 {
-  "description": "1.1.0 active-only list with simulated Aitum-style outputs (created on start, released on stop; no network): idle -> A -> A+B -> stop B -> stop A -> restart A -> A fails (leaves the list, kept as last failure) -> A restarted (last failure cleared) and stopped normally. The OBS built-in stream row is shown, not streaming, at every checkpoint. Hidden rows are still logged (shown=0).",
+  "description": "1.1.0 active-only list with simulated Aitum-style outputs (created on start, released on stop; no network): idle -> A -> A+B -> stop B -> stop A -> restart A -> A fails (leaves the list, kept as last failure) -> A restarted (last failure cleared) and stopped normally. The OBS built-in stream row is shown, not streaming, at every checkpoint. Hidden rows are still logged (shown=0). 1.2.0: 'sections' counts output disclosure arrows only (OBS Performance no longer has one), so it equals the number of listed outputs that have run.",
   "steps": [
     { "at": 2.0, "action": "show_dock", "width": 360, "height": 900, "x": 60, "y": 30 },
 
@@ -9,7 +9,7 @@
         "summary": { "rows": "1", "running": "0", "live": "0", "overall": "0", "last_failure": "none" }
       } },
     { "at": 3.1, "action": "probe_layout", "name": "idle",
-      "expect": { "found": "1", "sections": "1", "values_clipped": "0", "values_elided": "0", "hscroll": "0", "overlaps": "0" } },
+      "expect": { "found": "1", "sections": "0", "values_clipped": "0", "values_elided": "0", "hscroll": "0", "overlaps": "0" } },
     { "at": 3.2, "action": "screenshot", "file": "active-idle.png" },
 
     { "at": 4.5, "action": "create", "id": "A", "type": "full", "name": "aitum_multi_output_Dest A", "width": 1280, "height": 720, "bitrate": 1500, "gpu_scale": true },
@@ -37,7 +37,7 @@
         "summary": { "rows": "3", "running": "2", "live": "2", "sum_kbps": ">0" }
       } },
     { "at": 14.1, "action": "probe_layout", "name": "A_B_live",
-      "expect": { "found": "1", "sections": "3", "values_clipped": "0", "values_elided": "0", "hscroll": "0", "overlaps": "0" } },
+      "expect": { "found": "1", "sections": "2", "values_clipped": "0", "values_elided": "0", "hscroll": "0", "overlaps": "0" } },
     { "at": 14.2, "action": "screenshot", "file": "active-A-B.png" },
 
     { "at": 16.0, "action": "stop", "id": "B" },
@@ -65,7 +65,7 @@
         "summary": { "rows": "1", "running": "0", "live": "0", "sum_kbps": "na", "overall": "0" }
       } },
     { "at": 24.1, "action": "probe_layout", "name": "all_stopped",
-      "expect": { "found": "1", "sections": "1", "values_clipped": "0", "hscroll": "0", "overlaps": "0" } },
+      "expect": { "found": "1", "sections": "0", "values_clipped": "0", "hscroll": "0", "overlaps": "0" } },
     { "at": 24.2, "action": "screenshot", "file": "active-all-stopped.png" },
 
     { "at": 26.0, "action": "create", "id": "A", "type": "full", "name": "aitum_multi_output_Dest A", "width": 1280, "height": 720, "bitrate": 1500, "gpu_scale": true, "retries": 1, "retry_delay": 1 },
@@ -85,7 +85,7 @@
       } },
     { "at": 38.1, "action": "screenshot", "file": "active-A-failed.png" },
     { "at": 38.2, "action": "probe_layout", "name": "A_failed",
-      "expect": { "found": "1", "sections": "1", "values_clipped": "0", "values_elided": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+      "expect": { "found": "1", "sections": "0", "values_clipped": "0", "values_elided": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
     { "at": 39.0, "action": "release", "id": "A" },
     { "at": 41.0, "action": "checkpoint", "name": "A_failed_released",
       "expect": { "rows": { "aitum:Dest A": { "shown": "0", "state": "Disconnected", "present": "0" } }, "summary": { "rows": "1", "last_failure": "aitum:Dest A" } } },

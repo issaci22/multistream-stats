@@ -99,6 +99,35 @@ struct SystemSnapshot {
 	// Period the rendering/encoding-lag counts cover (same rules as the native
 	// Stats dock, see core/frame-window.hpp).
 	LagWindow lagWindow = LagWindow::SinceLoaded;
+	// 1.2.0: native disk-space colors, and the native "Disk full in (approx.)"
+	// estimate from the recording's bitrate (core/recording.hpp diskFullIn).
+	Health diskHealth = Health::Inactive;
+	Metric<uint64_t> diskFullInSec;
+};
+
+// OBS's own recording output (obs_frontend_get_recording_output), 1.2.0.
+enum class RecordingState {
+	Inactive,  // not recording
+	Starting,  // RECORDING_STARTING seen, the output is not active yet
+	Recording, // active and not paused
+	Paused,    // active and paused
+	Stopping,  // RECORDING_STOPPING seen, the output is still finishing
+};
+
+struct RecordingSnapshot {
+	RecordingState state = RecordingState::Inactive;
+	Health health = Health::Inactive;
+	bool hasSession = false; // a recording ran or runs since monitoring started
+	bool running = false;    // the current session is in progress (Starting..Stopping)
+	StartSource startSource = StartSource::None;
+	Metric<uint64_t> bytes;      // written in this (or the last) session
+	Metric<double> kbps;         // current, 2 s window (same formula as the native dock)
+	Metric<double> avgKbps;      // session average over the recorded (unpaused) time
+	Metric<uint64_t> durationNs; // recorded time, paused time excluded
+	uint64_t pausedNs = 0;       // paused time of the session so far
+	// Average over the last 30 s of recorded time; feeds "Disk full in".
+	// N/A (NotMeasured) until 30 s have been recorded.
+	Metric<double> estimateKbps;
 };
 
 struct SummarySnapshot {
@@ -125,6 +154,7 @@ struct DockSnapshot {
 	std::vector<RowSnapshot> rows;
 	SummarySnapshot summary;
 	SystemSnapshot system;
+	RecordingSnapshot recording;
 	// Most recent failure of an output that is no longer listed (see
 	// core/aggregate.hpp lastFailure); hasLastFailure = false if none.
 	bool hasLastFailure = false;

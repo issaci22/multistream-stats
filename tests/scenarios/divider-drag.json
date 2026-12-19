@@ -1,0 +1,59 @@
+{
+  "description": "1.3.0 draggable divider between the panes, at the user's dock size (about 1050 x 300) with four displayed outputs. Automatic: one right column. Dragged left: the right pane widens to two columns (native grid) and the left pane shows its outputs as sections. Dragged far right: the right pane stops at its one-column width and the table comes back. Resizing keeps the dragged proportion; tall docks still stack. Double-click resets to automatic. Ends with a dragged position for divider-persist.json (next run) to restore. At every step: no value elided, clipped or off-screen, no overlapping labels, no horizontal scroll bar.",
+  "steps": [
+    { "at": 2.0, "action": "create", "id": "A", "type": "full", "name": "aitum_multi_output_YouTube Horizontal", "width": 1280, "height": 720, "bitrate": 2500, "gpu_scale": true },
+    { "at": 2.0, "action": "create", "id": "B", "type": "full", "name": "aitum_multi_output_Kick Output", "width": 854, "height": 480, "bitrate": 1200, "gpu_scale": true, "retries": 1000, "retry_delay": 2 },
+    { "at": 2.0, "action": "create", "id": "C", "type": "basic", "name": "msd_srt_like_output", "bitrate": 800, "gpu_scale": false },
+    { "at": 2.5, "action": "start", "id": "A" },
+    { "at": 2.5, "action": "start", "id": "B" },
+    { "at": 2.5, "action": "start", "id": "C" },
+    { "at": 4.0, "action": "set", "id": "A", "drop_rate": 0.02, "congestion": 0.4 },
+    { "at": 6.0, "action": "set", "id": "B", "unreachable": true },
+    { "at": 6.2, "action": "disconnect", "id": "B" },
+
+    { "at": 9.0, "action": "show_dock", "width": 1050, "height": 300, "x": 60, "y": 30 },
+    { "at": 10.5, "action": "probe_layout", "name": "auto-1050",
+      "expect": { "found": "1", "wide": "1", "split": "1", "right_columns": "1", "right_share": "0", "mode": "1", "table_columns": ">=4", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+    { "at": 10.6, "action": "screenshot", "file": "auto-1050.png" },
+
+    { "at": 11.0, "action": "drag_divider", "dx": -600 },
+    { "at": 12.0, "action": "probe_layout", "name": "dragged-left",
+      "expect": { "found": "1", "split": "1", "right_columns": "2", "right_share": ">500", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+    { "at": 12.1, "action": "screenshot", "file": "dragged-left.png" },
+
+    { "at": 13.0, "action": "show_dock", "width": 1400, "height": 300 },
+    { "at": 14.5, "action": "probe_layout", "name": "dragged-left-1400",
+      "expect": { "found": "1", "split": "1", "right_columns": "2", "right_share": ">500", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+    { "at": 14.6, "action": "screenshot", "file": "dragged-left-1400.png" },
+
+    { "at": 15.5, "action": "show_dock", "width": 360, "height": 900 },
+    { "at": 17.0, "action": "probe_layout", "name": "dragged-tall-stacks",
+      "expect": { "found": "1", "split": "0", "right_share": ">500", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0" } },
+
+    { "at": 18.0, "action": "show_dock", "width": 1050, "height": 300 },
+    { "at": 19.5, "action": "drag_divider", "dx": 1000 },
+    { "at": 20.5, "action": "probe_layout", "name": "dragged-right",
+      "expect": { "found": "1", "split": "1", "right_columns": "1", "right_share": "<400", "mode": "1", "table_columns": ">=4", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+    { "at": 20.6, "action": "screenshot", "file": "dragged-right.png" },
+
+    { "at": 21.5, "action": "drag_divider", "dx": -250 },
+    { "at": 22.5, "action": "probe_layout", "name": "dragged-middle",
+      "expect": { "found": "1", "split": "1", "right_share": ">400", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+    { "at": 22.6, "action": "screenshot", "file": "dragged-middle.png" },
+
+    { "at": 23.5, "action": "dblclick_divider" },
+    { "at": 24.5, "action": "probe_layout", "name": "reset",
+      "expect": { "found": "1", "split": "1", "right_columns": "1", "right_share": "0", "mode": "1", "table_columns": ">=4", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+
+    { "at": 25.5, "action": "drag_divider", "dx": -600 },
+    { "at": 26.5, "action": "probe_layout", "name": "dragged-for-next-run",
+      "expect": { "found": "1", "split": "1", "right_columns": "2", "right_share": ">500" } },
+    { "at": 27.0, "action": "show_dock", "floating": false, "area": "right", "width": 280 },
+    { "at": 29.5, "action": "quit" }
+  ],
+  "log_expect": [
+    { "pattern": "drag_divider: dx=", "count": "4" },
+    { "pattern": "dblclick_divider: done", "count": "1" },
+    { "pattern": "divider not visible", "count": "0" }
+  ]
+}

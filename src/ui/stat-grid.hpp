@@ -42,6 +42,9 @@ public:
 	void setMaxColumns(int columns);
 	int maxColumns() const { return maxColumns_; }
 	int columnCount() const { return columns_; } // as currently laid out
+	// 1.2.0: the width at which exactly `columns` label/value pairs fit side by
+	// side at their natural width (the same rule the layout uses).
+	int widthForColumns(int columns) const;
 
 	QSize sizeHint() const override;
 	QSize minimumSizeHint() const override;

@@ -1,0 +1,22 @@
+{
+  "description": "1.3.0: run right after divider-drag.json (same test copy, dock state kept). The dragged divider position saved by the previous OBS session is restored after a restart; double-click resets it to automatic and that is saved too (so later scenarios start automatic).",
+  "steps": [
+    { "at": 2.0, "action": "create", "id": "A", "type": "full", "name": "aitum_multi_output_YouTube Horizontal", "width": 1280, "height": 720, "bitrate": 2500, "gpu_scale": true },
+    { "at": 2.0, "action": "create", "id": "C", "type": "basic", "name": "msd_srt_like_output", "bitrate": 800, "gpu_scale": false },
+    { "at": 2.5, "action": "start", "id": "A" },
+    { "at": 2.5, "action": "start", "id": "C" },
+
+    { "at": 6.0, "action": "show_dock", "width": 1050, "height": 300, "x": 60, "y": 30 },
+    { "at": 7.5, "action": "probe_layout", "name": "restored",
+      "expect": { "found": "1", "split": "1", "right_columns": "2", "right_share": ">500", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+    { "at": 7.6, "action": "screenshot", "file": "restored.png" },
+    { "at": 8.5, "action": "dblclick_divider" },
+    { "at": 9.5, "action": "probe_layout", "name": "reset",
+      "expect": { "found": "1", "split": "1", "right_columns": "1", "right_share": "0", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0" } },
+    { "at": 9.6, "action": "show_dock", "floating": false, "area": "right", "width": 280 },
+    { "at": 12.5, "action": "quit" }
+  ],
+  "log_expect": [
+    { "pattern": "dblclick_divider: done", "count": "1" }
+  ]
+}

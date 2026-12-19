@@ -1,8 +1,8 @@
 # Multi-Stream Stats
 
-A native OBS Studio plugin that adds a **Multi-Stream Statistics** dock: live statistics for **every** streaming destination at once (OBS's own stream, each **Aitum Multistream** destination, and outputs of other multistream plugins), plus OBS's rendering, encoding and system performance.
+A native OBS Studio plugin that adds a **Multi-Stream Statistics** dock: live statistics for **every** streaming destination at once (OBS's own stream, each **Aitum Multistream** destination, and outputs of other multistream plugins), plus OBS's rendering, encoding and system performance and your recording.
 
-OBS's built-in Stats dock only covers the primary stream. This dock also covers the destinations added by multistream plugins.
+OBS's built-in Stats dock only covers the primary stream. This dock also covers the destinations added by multistream plugins. Since 1.2.0 it also shows everything the built-in Stats dock shows, including your **recording**, so one dock is enough.
 
 <p>
   <img src="docs/v110-two-active.png" alt="Dock in a side column: OBS's own stream not streaming, two Aitum Multistream destinations streaming with their details, and OBS Performance below" width="300">
@@ -10,11 +10,11 @@ OBS's built-in Stats dock only covers the primary stream. This dock also covers 
   <img src="docs/v110-docked-bottom.png" alt="Dock below the preview: summary and OBS Performance side by side, and a table with one line per output, all three streaming" width="560">
 </p>
 
-<sub>Screenshots from an isolated test copy of OBS Studio 33.0.1 with Aitum Multistream 1.0.9, streaming to a local loopback server (test destinations, real plugin output).</sub>
+<sub>Screenshots of version 1.1.0 (since 1.2.0 the dock also shows your recording, and OBS Performance sits on the right in wide docks), from an isolated test copy of OBS Studio 33.0.1 with Aitum Multistream 1.0.9, streaming to a local loopback server (test destinations, real plugin output).</sub>
 
 ## Download
 
-> **Release status:** no release has been published yet. Version 1.1.0 is being prepared for **Windows x64** and **Linux x86_64** (verified on Ubuntu 26.04). macOS support is planned for a future release. Development and compatibility testing are not yet complete. No release date is currently available. [COMPATIBILITY.md](COMPATIBILITY.md) shows what has been verified on each platform.
+> **Release status:** the current version is 1.3.0, for **Windows x64** and **Linux x86_64** (verified on Ubuntu 26.04). macOS support is planned for a future release. Development and compatibility testing are not yet complete. No release date is currently available. [COMPATIBILITY.md](COMPATIBILITY.md) shows what has been verified on each platform.
 
 **[Download the latest release](../../releases/latest)**. You need **OBS Studio 33** (33.x).
 
@@ -58,15 +58,23 @@ Dock missing? See [Troubleshooting](INSTALL.md#troubleshooting).
 - No platform names are built in; any Aitum destination works.
 
 ### Layout adapts to the dock
-- **Tall docks** (e.g. a side column): everything is stacked: summary, one section per output, OBS Performance.
-- **Wide docks** (e.g. below the preview): like OBS's native Stats dock: summary and OBS Performance side by side, and the outputs as a **table** with Status, Bitrate, Dropped (network), Data sent and, when there is room, Duration. Click a line for its details.
+- **Two parts (1.2.0):** your streams (summary and outputs) on the **left**, and OBS's own statistics (OBS Performance and Recording) on the **right**, separated by a line.
+- **Wide docks** (e.g. below the preview): the two parts sit side by side. The outputs are a **table** with Status, Bitrate, Dropped (network), Data sent and, when there is room, Duration; click a line for its details. With enough width, OBS Performance uses two columns, exactly like the native Stats dock.
+- **Drag the line between the parts (1.3.0)** to give either side more room. The position is remembered (as a proportion, so it follows when you resize the dock). Double-click the line, or right-click → **Reset Divider Position**, to go back to the automatic layout. Values are never cut off: the right part keeps at least one full column, and a narrow left part shows its outputs as sections instead of the table.
+- **Tall or narrow docks** (e.g. a side column): the parts are stacked: streams on top, then OBS Performance and Recording.
 - The layout follows the dock as you resize it. Narrow docks (down to 260 px) never cut off measured values; captions shorten first, and the full text is in the tooltip.
 
 ### Per destination
 Status (with stop reason and OBS's last error), duration, current and average **bitrate** (same formula as OBS's Stats dock), **network-dropped frames**, congestion, resolution and frame rate, encoders and their target bitrates, encoder lag (for encoders with their own video pipeline), data sent, connection time and reconnect count, ingest server host and protocol (the stream key is never read), stream delay.
 
-### Summary and OBS Performance
-Overall health, streaming/connecting/reconnecting/failed counts, **Σ total bitrate**, total network-dropped frames; CPU, memory, free disk space, FPS, average render time, frames missed due to rendering lag and frames skipped due to encoding lag (counted over the same period as OBS's native Stats dock).
+### Summary
+Overall health, streaming/connecting/reconnecting/failed counts, **Σ total bitrate**, total network-dropped frames.
+
+### OBS Performance (always visible, also when you are not streaming)
+CPU usage, free disk space (yellow below 5 GB, red below 1 GB), **disk full in (approx.)** while recording, memory usage, FPS, average render time, frames missed due to rendering lag and frames skipped due to encoding lag (counted over the same period as OBS's native Stats dock), in the native dock's order.
+
+### Recording (1.2.0)
+OBS's own recording: status (Recording, **Paused**, Starting, Stopping, Not recording), data written, current and average bitrate, and the **recorded duration without paused time**. After you stop, the last recording's values stay (greyed out) until the next one starts.
 
 ### Accuracy
 - No value is ever invented. Anything that cannot be measured shows **N/A**, and its tooltip says why. A genuine 0 is shown as 0.
@@ -95,6 +103,7 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 7. The dock's **Reset** and OBS's native "Reset stats" hotkey are independent (OBS offers no public event for the hotkey).
 8. **English only** for now; other OBS languages fall back to English.
 9. **OBS Studio 33.x.** Each build targets one OBS major version (the Linux build is made for the OBS 33 package from the official OBS PPA). See [COMPATIBILITY.md](COMPATIBILITY.md).
+10. **Recording (1.2.0)** covers OBS's own recording only, like the native Stats dock (not the replay buffer or other plugins' recordings). A recording already running when the plugin started shows its duration as N/A. OBS only lets you pause a recording that does not use the stream's encoder.
 
 ## Reporting bugs
 

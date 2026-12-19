@@ -15,7 +15,9 @@
 #include <QGridLayout>
 #include <QJsonDocument>
 #include <QLabel>
+#include <QCoreApplication>
 #include <QMainWindow>
+#include <QMouseEvent>
 #include <QPixmap>
 #include <QRegularExpression>
 #include <QScrollArea>
@@ -216,6 +218,18 @@ void Harness::runStep(const QJsonObject &step)
 		obs_frontend_streaming_start();
 	} else if (action == QLatin1String("primary_stop")) {
 		obs_frontend_streaming_stop();
+	} else if (action == QLatin1String("record_start")) {
+		// OBS's own recording (1.2.0), with the test copy's profile: the
+		// files go to test-env\recordings inside the workspace.
+		obs_frontend_recording_start();
+	} else if (action == QLatin1String("record_stop")) {
+		obs_frontend_recording_stop();
+	} else if (action == QLatin1String("record_pause")) {
+		obs_frontend_recording_pause(true);
+	} else if (action == QLatin1String("record_unpause")) {
+		obs_frontend_recording_pause(false);
+	} else if (action == QLatin1String("probe_label")) {
+		probeLabel(step);
 	} else if (action == QLatin1String("aitum_start")) {
 		callAitum("start_output", step.value(QStringLiteral("name")).toString());
 	} else if (action == QLatin1String("aitum_stop")) {
@@ -232,6 +246,46 @@ void Harness::runStep(const QJsonObject &step)
 		toggleSections(step);
 	} else if (action == QLatin1String("probe_lag")) {
 		probeLag(step);
+	} else if (action == QLatin1String("drag_divider") || action == QLatin1String("dblclick_divider")) {
+		// 1.3.0: the draggable line between the panes, driven with the same
+		// mouse events a user produces (press, moves, release / double-click).
+		QDockWidget *dock = findDock(QStringLiteral("multistream-stats-dock"));
+		QWidget *d = dock && dock->widget() ? dock->widget()->findChild<QWidget *>(QStringLiteral("msd-pane-divider"))
+						    : nullptr;
+		if (!d || !d->isVisible()) {
+			hlog(QStringLiteral("%1: divider not visible").arg(action));
+		} else {
+			const QPointF start(d->width() / 2.0, d->height() / 2.0);
+			auto send = [d](QEvent::Type type, QPointF local, Qt::MouseButton button, Qt::MouseButtons buttons) {
+				QMouseEvent e(type, local, d->mapToGlobal(local), button, buttons, Qt::NoModifier);
+				QCoreApplication::sendEvent(d, &e);
+			};
+			if (action == QLatin1String("dblclick_divider")) {
+				send(QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+				send(QEvent::MouseButtonRelease, start, Qt::LeftButton, Qt::NoButton);
+				send(QEvent::MouseButtonDblClick, start, Qt::LeftButton, Qt::LeftButton);
+				send(QEvent::MouseButtonRelease, start, Qt::LeftButton, Qt::NoButton);
+				hlog(QStringLiteral("dblclick_divider: done"));
+			} else {
+				// Global positions are fixed at the press: the divider moves
+				// while dragging, like under a real mouse.
+				const int dx = step.value(QStringLiteral("dx")).toInt();
+				const QPoint g0 = d->mapToGlobal(start.toPoint());
+				send(QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+				const int moves = 8;
+				for (int i = 1; i <= moves; ++i) {
+					const QPoint g(g0.x() + dx * i / moves, g0.y());
+					const QPointF local = d->mapFromGlobal(g);
+					QMouseEvent e(QEvent::MouseMove, local, QPointF(g), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+					QCoreApplication::sendEvent(d, &e);
+				}
+				const QPoint gEnd(g0.x() + dx, g0.y());
+				QMouseEvent rel(QEvent::MouseButtonRelease, d->mapFromGlobal(gEnd), QPointF(gEnd), Qt::LeftButton,
+						Qt::NoButton, Qt::NoModifier);
+				QCoreApplication::sendEvent(d, &rel);
+				hlog(QStringLiteral("drag_divider: dx=%1").arg(dx));
+			}
+		}
 	} else if (action == QLatin1String("click_reset")) {
 		// This dock's Reset button (statistics reset by the user).
 		QDockWidget *dock = findDock(QStringLiteral("multistream-stats-dock"));
@@ -564,16 +618,17 @@ void Harness::probeLayout(const QJsonObject &step)
 		const QVariant v = root->property(name);
 		return v.isValid() ? QString::number(v.toInt()) : QStringLiteral("na");
 	};
-	// 1.1.0 fields: layout mode (0 stacked, 1 table), table columns, overview
-	// side by side, wide shape, overlapping labels, vertical scroll bar.
-	const QString extra = QStringLiteral(" dock_h=%1 viewport_h=%2 mode=%3 table_columns=%4 side_by_side=%5 wide=%6 "
-					     "overlaps=%7 vscroll=%8")
+	// 1.1.0 fields: layout mode (0 stacked, 1 table), table columns, wide
+	// shape, overlapping labels, vertical scroll bar. 1.2.0: panes side by
+	// side (split), performance grid columns, pane widths.
+	const QString extra = QStringLiteral(" dock_h=%1 viewport_h=%2 mode=%3 table_columns=%4 split=%5 wide=%6 "
+					     "overlaps=%7 vscroll=%8 right_columns=%9 left_w=%10 right_w=%11 right_share=%12")
 				      .arg(dock->height())
 				      .arg(viewport->height())
-				      .arg(prop("msdLayoutMode"), prop("msdTableColumns"), prop("msdOverviewSideBySide"),
-					   prop("msdWide"))
+				      .arg(prop("msdLayoutMode"), prop("msdTableColumns"), prop("msdSplit"), prop("msdWide"))
 				      .arg(overlaps)
-				      .arg(scroll && scroll->verticalScrollBar()->isVisible() ? 1 : 0);
+				      .arg(scroll && scroll->verticalScrollBar()->isVisible() ? 1 : 0)
+				      .arg(prop("msdRightColumns"), prop("msdLeftWidth"), prop("msdRightWidth"), prop("msdRightShare"));
 	hlog(QStringLiteral("PROBE layout name=%1 found=1 dock_w=%2 viewport_w=%3 hscroll=%4 values=%5 values_clipped=%6 "
 			    "values_elided=%7 values_offscreen=%8 values_compact=%9 labels=%10 labels_shortened=%11 "
 			    "texts=%12 texts_shortened=%13 tips_missing=%14 sections=%15 sections_expanded=%16")
@@ -596,6 +651,27 @@ void Harness::probeLayout(const QJsonObject &step)
 	     extra);
 	for (const QString &p : problems)
 		hlog(QStringLiteral("PROBE layout-problem name=%1 %2").arg(name, p));
+}
+
+void Harness::probeLabel(const QJsonObject &step)
+{
+	// "PROBE label name=<n> found=1 visible=1 text="..." na=0 muted=0 class="...""
+	const QString name = step.value(QStringLiteral("name")).toString();
+	const QString object = step.value(QStringLiteral("object")).toString();
+	QDockWidget *dock = findDock(QStringLiteral("multistream-stats-dock"));
+	QWidget *w = dock && dock->widget() ? dock->widget()->findChild<QWidget *>(object) : nullptr;
+	if (!w || !isMsdLabel(w)) {
+		hlog(QStringLiteral("PROBE label name=%1 found=0 object=%2").arg(name, object));
+		return;
+	}
+	const QString text = w->property("msdFullText").toString();
+	const QString cls = w->property("class").toString();
+	hlog(QStringLiteral("PROBE label name=%1 found=1 visible=%2 na=%3 muted=%4 text=%5 class=%6")
+		     .arg(name)
+		     .arg(w->isVisible() ? 1 : 0)
+		     .arg(text == QLatin1String("N/A") ? 1 : 0)
+		     .arg(cls.contains(QLatin1String("text-muted")) ? 1 : 0)
+		     .arg(kv(text), kv(cls)));
 }
 
 void Harness::probeLag(const QJsonObject &step)

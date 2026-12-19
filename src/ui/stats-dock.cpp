@@ -17,10 +17,10 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStyle>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 using msd::Health;
 using msd::Unavailable;
@@ -30,11 +30,9 @@ namespace msdui {
 namespace {
 
 constexpr const char *kStateFile = "dock-state.json";
-// Performance grid: two label/value pairs side by side when there is room,
-// like the native Stats dock's top grid; three next to the summary in wide,
-// short docks so the output table below stays in view.
+// Performance grid: up to two label/value pairs side by side, like the native
+// Stats dock's top grid (in its order, so two columns match it exactly).
 constexpr int kPerfColumns = 2;
-constexpr int kPerfColumnsSideBySide = 3;
 
 QFrame *makeSeparator(QWidget *parent)
 {
@@ -82,10 +80,18 @@ StatsDock::StatsDock(msd::StatsCollector *collector, QWidget *parent) : QWidget(
 
 	auto *content = new QWidget(scroll_);
 	contentLayout_ = new QGridLayout(content);
+	// The panes are spaced by their own padding (panePad), so no style
+	// spacing is looked up between the grid's columns.
+	contentLayout_->setHorizontalSpacing(0);
 	scroll_->setWidget(content);
 
+	// ===== Left pane: summary and outputs ================================
+	leftPane_ = new QWidget(content);
+	leftLayout_ = new QVBoxLayout(leftPane_);
+	leftLayout_->setContentsMargins(0, 0, 0, 0);
+
 	// --- Summary -------------------------------------------------------
-	summaryBlock_ = new QWidget(content);
+	summaryBlock_ = new QWidget(leftPane_);
 	auto *summaryLayout = new QVBoxLayout(summaryBlock_);
 	summaryLayout->setContentsMargins(0, 0, 0, 0);
 	auto *healthRow = new QWidget(summaryBlock_);
@@ -109,12 +115,13 @@ StatsDock::StatsDock(msd::StatsCollector *collector, QWidget *parent) : QWidget(
 						 ElidedLabel::Role::Text);
 	summaryGrid_->setRowVisible(lastFailureValue_, false);
 	summaryLayout->addWidget(summaryGrid_);
-	summaryLayout->addStretch(1);
+	leftLayout_->addWidget(summaryBlock_);
 
-	sepTop_ = makeSeparator(content);
+	sepTop_ = makeSeparator(leftPane_);
+	leftLayout_->addWidget(sepTop_);
 
 	// --- Output sections -----------------------------------------------
-	sectionsBlock_ = new QWidget(content);
+	sectionsBlock_ = new QWidget(leftPane_);
 	sectionsLayout_ = new QVBoxLayout(sectionsBlock_);
 	sectionsLayout_->setContentsMargins(0, 0, 0, 0);
 
@@ -137,49 +144,57 @@ StatsDock::StatsDock(msd::StatsCollector *collector, QWidget *parent) : QWidget(
 	th->addStretch(1);
 	tableHeader_->hide();
 	sectionsLayout_->addWidget(tableHeader_);
+	leftLayout_->addWidget(sectionsBlock_);
+	leftLayout_->addStretch(1);
 
-	sepBottom_ = makeSeparator(content);
-
-	// --- OBS Performance -------------------------------------------------
-	perfBlock_ = new QWidget(content);
-	auto *perfLayout = new QVBoxLayout(perfBlock_);
-	perfLayout->setContentsMargins(0, 0, 0, 0);
-	auto *perfHeader = new QWidget(perfBlock_);
-	auto *perfHeaderLayout = new QHBoxLayout(perfHeader);
-	perfHeaderLayout->setContentsMargins(0, 0, 0, 0);
-	perfArrow_ = new DisclosureArrow(perfHeader);
-	perfArrow_->setToolTip(T("Section.Toggle"));
-	auto *perfTitle = new ElidedLabel(perfHeader);
-	perfTitle->setFullText(T("Perf.Title"));
-	perfTitle->setStyleSheet(QStringLiteral("font-weight: bold;"));
-	perfTitle->setBaseToolTip(T("Perf.Tooltip"));
-	perfHeaderLayout->addWidget(perfArrow_);
-	perfHeaderLayout->addWidget(perfTitle, 1);
-	perfLayout->addWidget(perfHeader);
-	connect(perfArrow_, &QAbstractButton::clicked, this, [this]() {
-		setPerfExpanded(!perfExpanded_);
-		scheduleSave();
+	// ===== Lines between the panes =======================================
+	// The vertical line covers the whole gap between the panes and can be
+	// dragged (1.3.0); its width is set with the padding in updateResponsiveLayout.
+	divider_ = new PaneDivider(content);
+	divider_->setToolTip(T("Divider.Tooltip"));
+	connect(divider_, &PaneDivider::dragStarted, this, [this](int x) {
+		dragOffset_ = x;
+		dragMoved_ = false;
 	});
+	connect(divider_, &PaneDivider::dragMoved, this, &StatsDock::dragDividerTo);
+	connect(divider_, &PaneDivider::dragFinished, this, &StatsDock::finishDividerDrag);
+	connect(divider_, &PaneDivider::resetRequested, this, &StatsDock::resetDivider);
+	paneSep_ = makeSeparator(content);
 
-	perfBody_ = new QWidget(perfBlock_);
-	auto *perfBodyLayout = new QVBoxLayout(perfBody_);
-	perfBodyLayout->setContentsMargins(perfArrow_->sizeHint().width(), 0, 0, 0);
-	perfGrid_ = new StatGrid(perfBody_);
+	// ===== Right pane: OBS performance and recording =====================
+	rightPane_ = new QWidget(content);
+	rightLayout_ = new QVBoxLayout(rightPane_);
+	rightLayout_->setContentsMargins(0, 0, 0, 0);
+
+	// No disclosure arrow (1.2.0): these values are always visible.
+	perfTitle_ = makeHeading(rightPane_, T("Perf.Title"), T("Perf.Tooltip"));
+	rightLayout_->addWidget(perfTitle_);
+	perfGrid_ = new StatGrid(rightPane_);
 	perfGrid_->setMaxColumns(kPerfColumns);
+	// The native Stats dock's order: filled column by column, two columns are
+	// exactly its grid (CPU, disk, disk full in, memory | FPS, render time,
+	// rendering lag, encoding lag).
 	cpu_ = perfGrid_->addRow(T("Perf.CPU"), T("Perf.CPU.Tooltip"));
-	memory_ = perfGrid_->addRow(T("Perf.Memory"), T("Perf.Memory.Tooltip"));
 	disk_ = perfGrid_->addRow(T("Perf.Disk"), T("Perf.Disk.Tooltip"));
+	diskFullIn_ = perfGrid_->addRow(T("Perf.DiskFullIn"), T("Perf.DiskFullIn.Tooltip"));
+	memory_ = perfGrid_->addRow(T("Perf.Memory"), T("Perf.Memory.Tooltip"));
 	fps_ = perfGrid_->addRow(T("Perf.FPS"), T("Perf.FPS.Tooltip"));
 	renderTime_ = perfGrid_->addRow(T("Perf.RenderTime"), T("Perf.RenderTime.Tooltip"));
 	renderLag_ = perfGrid_->addRow(T("Perf.RenderLag"), T("Perf.RenderLag.Tooltip"));
 	encodeLag_ = perfGrid_->addRow(T("Perf.EncodeLag"), T("Perf.EncodeLag.Tooltip"));
 	renderLag_->setObjectName(QStringLiteral("msd-perf-render-lag"));
 	encodeLag_->setObjectName(QStringLiteral("msd-perf-encode-lag"));
-	perfBodyLayout->addWidget(perfGrid_);
-	perfLayout->addWidget(perfBody_);
-	perfLayout->addStretch(1);
+	diskFullIn_->setObjectName(QStringLiteral("msd-perf-disk-full-in"));
+	rightLayout_->addWidget(perfGrid_);
 
-	placeBlocks();
+	recSep_ = makeSeparator(rightPane_);
+	rightLayout_->addWidget(recSep_);
+	recording_ = new RecordingBlock(rightPane_);
+	recording_->setMaxColumns(kPerfColumns);
+	rightLayout_->addWidget(recording_);
+	rightLayout_->addStretch(1);
+
+	placePanes();
 
 	// --- Bottom bar (native Stats dock style) --------------------------
 	auto *buttons = new QHBoxLayout();
@@ -195,8 +210,8 @@ StatsDock::StatsDock(msd::StatsCollector *collector, QWidget *parent) : QWidget(
 	outer->addLayout(buttons);
 
 	// Placeholder values until the first snapshot arrives.
-	for (ElidedLabel *l : {outputsValue_, bitrateValue_, droppedValue_, cpu_, memory_, disk_, fps_, renderTime_,
-			       renderLag_, encodeLag_})
+	for (ElidedLabel *l : {outputsValue_, bitrateValue_, droppedValue_, cpu_, disk_, diskFullIn_, memory_, fps_,
+			       renderTime_, renderLag_, encodeLag_})
 		setNA(l, Unavailable::NotMeasured);
 	healthIndicator_->setHealth(Health::Inactive);
 	setValue(healthText_, T("Health.Idle"), QStringLiteral("text-muted"));
@@ -206,7 +221,6 @@ StatsDock::StatsDock(msd::StatsCollector *collector, QWidget *parent) : QWidget(
 	connect(&saveTimer_, &QTimer::timeout, this, &StatsDock::saveState);
 
 	loadState();
-	setPerfExpanded(perfExpanded_);
 
 	if (collector_) {
 		connect(collector_, &msd::StatsCollector::snapshotReady, this, &StatsDock::onSnapshot);
@@ -264,6 +278,8 @@ void StatsDock::contextMenuEvent(QContextMenuEvent *event)
 	QMenu menu(this);
 	menu.addAction(T("Menu.ExpandAll"), this, [this]() { setAllExpanded(true); });
 	menu.addAction(T("Menu.CollapseAll"), this, [this]() { setAllExpanded(false); });
+	QAction *divider = menu.addAction(T("Menu.ResetDivider"), this, &StatsDock::resetDivider);
+	divider->setEnabled(rightShare_ > 0.0);
 	menu.addSeparator();
 	QAction *reset = menu.addAction(T("Menu.Reset"), this, [this]() {
 		if (collector_)
@@ -297,36 +313,109 @@ int StatsDock::scrollBarExtent() const
 	return scrollBarExtent_;
 }
 
-void StatsDock::placeBlocks()
+int StatsDock::panePad() const
 {
-	for (QWidget *w : std::initializer_list<QWidget *>{summaryBlock_, perfBlock_, sepTop_, sectionsBlock_, sepBottom_})
+	// Space on each side of the vertical line, from the font so it scales.
+	return std::max(6, fontMetrics().height() * 2 / 3);
+}
+
+int StatsDock::rightNaturalWidth(int columns) const
+{
+	int w = perfTitle_->sizeHint().width();
+	w = std::max(w, perfGrid_->widthForColumns(columns));
+	w = std::max(w, recording_->naturalWidth(columns));
+	return w;
+}
+
+int StatsDock::rightColumnsId() const
+{
+	return perfGrid_ ? perfGrid_->columnCount() : 0;
+}
+
+int StatsDock::leftWidthId() const
+{
+	return leftPane_ ? leftPane_->width() : 0;
+}
+
+int StatsDock::rightWidthId() const
+{
+	return rightPane_ ? rightPane_->width() : 0;
+}
+
+int StatsDock::rightShareId() const
+{
+	return (int)std::lround(rightShare_ * 1000.0);
+}
+
+void StatsDock::dragDividerTo(int globalX)
+{
+	if (!split_.split || splitWidth_ <= 0)
+		return;
+	// The right pane is anchored to the right edge: its new width is from the
+	// divider's dragged right edge to there.
+	const QWidget *content = scroll_->widget();
+	const int dividerLeft = content->mapFromGlobal(QPoint(globalX, 0)).x() - dragOffset_;
+	const int rightEdge = rightPane_->geometry().x() + rightPane_->width();
+	const int right = rightEdge - (dividerLeft + divider_->width());
+	rightShare_ = std::max(1, right) / (double)splitWidth_;
+	dragMoved_ = true;
+	updateResponsiveLayout();
+}
+
+void StatsDock::finishDividerDrag()
+{
+	if (!dragMoved_)
+		return; // a plain click keeps the current mode
+	dragMoved_ = false;
+	// Keep what is shown (after clamping), not where the mouse went.
+	if (split_.split && splitWidth_ > 0)
+		rightShare_ = split_.rightWidth / (double)splitWidth_;
+	scheduleSave();
+}
+
+void StatsDock::resetDivider()
+{
+	if (rightShare_ <= 0.0)
+		return;
+	rightShare_ = 0.0;
+	updateResponsiveLayout();
+	scheduleSave();
+}
+
+void StatsDock::placePanes()
+{
+	for (QWidget *w : std::initializer_list<QWidget *>{leftPane_, divider_, paneSep_, rightPane_})
 		contentLayout_->removeWidget(w);
-	if (sideBySide_) {
-		// Native Stats dock arrangement: overview on top, outputs below.
-		contentLayout_->addWidget(summaryBlock_, 0, 0);
-		contentLayout_->addWidget(perfBlock_, 0, 1);
-		contentLayout_->addWidget(sepTop_, 1, 0, 1, 2);
-		contentLayout_->addWidget(sectionsBlock_, 2, 0, 1, 2);
-		contentLayout_->addWidget(sepBottom_, 3, 0, 1, 2);
-		sepBottom_->hide();
-		// The summary keeps its natural width; performance takes the rest.
-		contentLayout_->setColumnStretch(0, 0);
-		contentLayout_->setColumnStretch(1, 1);
-		perfGrid_->setMaxColumns(kPerfColumnsSideBySide);
+	leftLayout_->setContentsMargins(0, 0, 0, 0);
+	rightLayout_->setContentsMargins(0, 0, 0, 0);
+	if (split_.split) {
+		// Left | line | right. The row takes all spare height, so the line
+		// runs down the whole dock; the panes keep their content at the top.
+		// The divider itself is the padding between the panes (1.3.0).
+		contentLayout_->addWidget(leftPane_, 0, 0);
+		contentLayout_->addWidget(divider_, 0, 1);
+		contentLayout_->addWidget(rightPane_, 0, 2);
+		paneSep_->hide();
+		divider_->show();
+		contentLayout_->setRowStretch(0, 1);
+		for (int r = 1; r < 4; ++r)
+			contentLayout_->setRowStretch(r, 0);
 	} else {
-		contentLayout_->addWidget(summaryBlock_, 0, 0, 1, 2);
-		contentLayout_->addWidget(sepTop_, 1, 0, 1, 2);
-		contentLayout_->addWidget(sectionsBlock_, 2, 0, 1, 2);
-		contentLayout_->addWidget(sepBottom_, 3, 0, 1, 2);
-		contentLayout_->addWidget(perfBlock_, 4, 0, 1, 2);
-		sepBottom_->show();
-		contentLayout_->setColumnStretch(0, 1);
-		contentLayout_->setColumnStretch(1, 1);
-		perfGrid_->setMaxColumns(kPerfColumns);
+		// Left on top, a horizontal line, right below.
+		contentLayout_->addWidget(leftPane_, 0, 0, 1, 3);
+		contentLayout_->addWidget(paneSep_, 1, 0, 1, 3);
+		contentLayout_->addWidget(rightPane_, 2, 0, 1, 3);
+		divider_->hide();
+		paneSep_->show();
+		rightPane_->setMinimumWidth(0);
+		rightPane_->setMaximumWidth(QWIDGETSIZE_MAX);
+		for (int r = 0; r < 3; ++r)
+			contentLayout_->setRowStretch(r, 0);
+		contentLayout_->setRowStretch(3, 1);
 	}
-	for (int r = 0; r < 5; ++r)
-		contentLayout_->setRowStretch(r, 0);
-	contentLayout_->setRowStretch(5, 1);
+	contentLayout_->setColumnStretch(0, 1);
+	contentLayout_->setColumnStretch(1, 0);
+	contentLayout_->setColumnStretch(2, 0);
 }
 
 void StatsDock::updateResponsiveLayout()
@@ -340,32 +429,52 @@ void StatsDock::updateResponsiveLayout()
 	const int width = vp.width() - contentHMargins();
 	wide_ = msd::layout::isWide(vp.width(), vp.height(), wide_, margin);
 
-	// Overview: Summary | OBS Performance side by side when both fit at
-	// their natural width (the performance grid then gets its 2 columns).
-	const int gap = fontMetrics().height() * 2;
-	const int need = summaryBlock_->sizeHint().width() + gap + perfBlock_->sizeHint().width();
-	const bool sideBySide = wide_ && msd::layout::threshold(sideBySide_, width, need, margin);
-	if (sideBySide != sideBySide_) {
-		sideBySide_ = sideBySide;
-		placeBlocks();
+	// Panes: side by side when the left pane keeps its output table (required
+	// columns) next to the right pane; see msd::layout::planSplit.
+	const msd::layout::TableInput table = tableInput();
+	const int pad = panePad();
+	msd::layout::SplitInput in;
+	in.width = width;
+	in.gap = divider_->lineWidth() + 2 * pad;
+	const int summary = summaryBlock_->sizeHint().width();
+	in.leftMin = std::max(summary, msd::layout::tableWidth(table, kRequiredTableColumns, false));
+	in.leftComfort = std::max(summary, msd::layout::tableWidth(table, kRequiredTableColumns, true));
+	in.rightOne = rightNaturalWidth(1);
+	in.rightTwo = rightNaturalWidth(2);
+	// Dragging the line (1.3.0) can narrow the left pane to about a narrow
+	// dock's width; its outputs then show as sections, as in a narrow dock.
+	in.leftFloor = std::max(summaryBlock_->minimumSizeHint().width(), fontMetrics().height() * 14);
+	in.rightShare = rightShare_;
+	splitWidth_ = width;
+	const msd::layout::SplitPlan plan = msd::layout::planSplit(in, wide_, split_, margin);
+	if (plan != split_) {
+		const bool modeChanged = plan.split != split_.split;
+		split_ = plan;
+		if (modeChanged)
+			placePanes();
+		const int columns = split_.split ? split_.rightColumns : kPerfColumns;
+		perfGrid_->setMaxColumns(columns);
+		recording_->setMaxColumns(columns);
+	}
+	if (split_.split) {
+		// No-ops unless the font (and so the padding) or a width changed.
+		divider_->setFixedWidth(in.gap);
+		rightPane_->setFixedWidth(split_.rightWidth);
 	}
 
-	applyTableGeometry(computeTableGeometry(width, margin));
+	leftWidth_ = split_.split ? std::max(0, width - in.gap - split_.rightWidth) : width;
+	applyTableGeometry(computeTableGeometry(table, leftWidth_, margin));
 	inLayoutUpdate_ = false;
 }
 
-TableGeometry StatsDock::computeTableGeometry(int width, int margin)
+msd::layout::TableInput StatsDock::tableInput() const
 {
-	TableGeometry g;
-	if (!wide_ || sections_.empty()) {
-		tablePlan_ = {};
-		return g;
-	}
+	msd::layout::TableInput in;
+	if (sections_.empty())
+		return in; // no cells: nothing to show as a table
 	const OutputSection *any = sections_.begin()->second;
 	const QFontMetrics fm = fontMetrics();
 
-	msd::layout::TableInput in;
-	in.width = width;
 	in.lead = any->leadWidth();
 	in.spacing = any->headerSpacing();
 	in.nameNatural = tableName_->sizeHint().width();
@@ -380,7 +489,17 @@ TableGeometry StatsDock::computeTableGeometry(int width, int margin)
 	in.nameMin = fm.averageCharWidth() * 10 + fm.horizontalAdvance(QStringLiteral("…"));
 	in.requiredCells = kRequiredTableColumns;
 	in.maxPad = fm.height() * 2;
+	return in;
+}
 
+TableGeometry StatsDock::computeTableGeometry(msd::layout::TableInput in, int width, int margin)
+{
+	TableGeometry g;
+	if (!wide_ || in.cells.empty()) {
+		tablePlan_ = {};
+		return g;
+	}
+	in.width = width;
 	tablePlan_ = msd::layout::planTable(in, tablePlan_, margin);
 	if (!tablePlan_.table)
 		return g;
@@ -432,6 +551,7 @@ void StatsDock::onSnapshot(const msd::DockSnapshot &snapshot)
 	applySummary(snapshot);
 	syncSections(snapshot.rows);
 	applySystem(snapshot.system);
+	recording_->apply(snapshot.recording);
 	// Outputs appeared/disappeared or a column's widest value grew.
 	updateResponsiveLayout();
 }
@@ -590,10 +710,25 @@ void StatsDock::applySystem(const msd::SystemSnapshot &sys)
 	else
 		setNA(memory_, sys.memoryBytes.reason());
 
+	// Native colors: yellow below 5 GiB free, red below 1 GiB.
 	if (sys.diskFreeBytes.has())
-		setValue(disk_, str(msd::fmt::bytes(sys.diskFreeBytes.value())));
+		setValue(disk_, str(msd::fmt::bytes(sys.diskFreeBytes.value())),
+			 sys.diskHealth == Health::Good ? QString() : healthClass(sys.diskHealth));
 	else
 		setNA(disk_, sys.diskFreeBytes.reason());
+
+	// Disk full in (approx.): only while recording, after 30 s of it.
+	if (sys.diskFullInSec.has()) {
+		const qulonglong minutes = (qulonglong)(sys.diskFullInSec.value() / 60);
+		setValue(diskFullIn_, T("Perf.DiskFullIn.Value").arg(minutes / 60).arg(minutes % 60));
+	} else if (sys.diskFullInSec.reason() == Unavailable::NotMeasured) {
+		setValue(diskFullIn_, T("Perf.DiskFullIn.Calculating"), QStringLiteral("text-muted"),
+			 T("Perf.DiskFullIn.Calculating.Tooltip"));
+	} else if (sys.diskFullInSec.reason() == Unavailable::NotActive) {
+		setValue(diskFullIn_, naText(), QStringLiteral("text-muted"), T("Perf.DiskFullIn.NotRecording"));
+	} else {
+		setNA(diskFullIn_, sys.diskFullInSec.reason());
+	}
 
 	if (sys.fps.has()) {
 		const QString current = str(msd::fmt::fps(sys.fps.value()));
@@ -633,16 +768,9 @@ void StatsDock::applySystem(const msd::SystemSnapshot &sys)
 }
 
 // ---------------------------------------------------------------------------
-void StatsDock::setPerfExpanded(bool expanded)
-{
-	perfExpanded_ = expanded;
-	perfArrow_->setChecked(expanded);
-	perfBody_->setVisible(expanded);
-	updateResponsiveLayout();
-}
-
 void StatsDock::setAllExpanded(bool expanded)
 {
+	// Output sections only: OBS Performance and Recording are always shown.
 	for (auto &[key, section] : sections_) {
 		section->setExpanded(expanded);
 		if (table_.enabled) {
@@ -657,8 +785,8 @@ void StatsDock::setAllExpanded(bool expanded)
 				collapsed_.insert(key);
 		}
 	}
-	setPerfExpanded(expanded);
 	scheduleSave();
+	updateResponsiveLayout();
 }
 
 void StatsDock::scheduleSave()
@@ -676,7 +804,8 @@ void StatsDock::loadState()
 	bfree(path);
 	if (!state)
 		return;
-	perfExpanded_ = !obs_data_get_bool(state, "perf_collapsed");
+	// "perf_collapsed" (1.0.x-1.1.0) is ignored: since 1.2.0 OBS Performance
+	// is always visible.
 	auto readKeys = [&](const char *name, std::set<QString> &out) {
 		OBSDataArrayAutoRelease arr = obs_data_get_array(state, name);
 		const size_t n = arr ? obs_data_array_count(arr) : 0;
@@ -689,6 +818,10 @@ void StatsDock::loadState()
 	};
 	readKeys("collapsed", collapsed_);
 	readKeys("expanded_table", expandedTable_); // 1.1.0+; absent in older files
+	// 1.3.0+: dragged divider position; absent = automatic.
+	const double share = obs_data_get_double(state, "pane_right_share");
+	if (share > 0.0 && share < 1.0)
+		rightShare_ = share;
 }
 
 void StatsDock::saveState()
@@ -701,7 +834,6 @@ void StatsDock::saveState()
 	bfree(dir);
 
 	OBSDataAutoRelease state = obs_data_create();
-	obs_data_set_bool(state, "perf_collapsed", !perfExpanded_);
 	auto writeKeys = [&](const char *name, const std::set<QString> &keys) {
 		OBSDataArrayAutoRelease arr = obs_data_array_create();
 		for (const QString &key : keys) {
@@ -713,6 +845,8 @@ void StatsDock::saveState()
 	};
 	writeKeys("collapsed", collapsed_);
 	writeKeys("expanded_table", expandedTable_);
+	if (rightShare_ > 0.0)
+		obs_data_set_double(state, "pane_right_share", rightShare_);
 
 	char *path = obs_module_config_path(kStateFile);
 	if (path) {

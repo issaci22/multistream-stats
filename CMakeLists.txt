@@ -33,6 +33,7 @@ target_sources(
     src/core/frame-window.cpp
     src/core/layout-math.cpp
     src/core/naming.cpp
+    src/core/recording.cpp
     src/core/session-registry.cpp
     src/core/status-model.cpp
   PUBLIC
@@ -44,6 +45,7 @@ target_sources(
     src/core/metric.hpp
     src/core/naming.hpp
     src/core/observation.hpp
+    src/core/recording.hpp
     src/core/session-registry.hpp
     src/core/snapshot.hpp
     src/core/status-model.hpp
@@ -84,6 +86,8 @@ target_sources(
     src/obs/output-probe.hpp
     src/obs/output-tracker.cpp
     src/obs/output-tracker.hpp
+    src/obs/recording-stats.cpp
+    src/obs/recording-stats.hpp
     src/obs/stats-collector.cpp
     src/obs/stats-collector.hpp
     src/obs/system-stats.cpp
@@ -94,6 +98,10 @@ target_sources(
     src/ui/elided-label.hpp
     src/ui/output-section.cpp
     src/ui/output-section.hpp
+    src/ui/pane-divider.cpp
+    src/ui/pane-divider.hpp
+    src/ui/recording-block.cpp
+    src/ui/recording-block.hpp
     src/ui/stat-grid.cpp
     src/ui/stat-grid.hpp
     src/ui/stats-dock.cpp

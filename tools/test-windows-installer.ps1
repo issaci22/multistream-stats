@@ -94,7 +94,7 @@ Check 'refusals changed nothing' (((Compare-Snapshot $snapA0 (Snapshot $obsA) @(
 $code = Run-Setup 'fresh-a' @('/CURRENTUSER', '/MODE=portable', "/OBSDIR=`"$obsA`"")
 Check 'fresh install exit code 0' ($code -eq 0) "exit $code"
 $bad = Plugin-Matches $obsA
-Check 'installed files are exactly the tested 1.1.0 payload (no .pdb)' ($bad.Count -eq 0) ($bad -join ', ')
+Check "installed files are exactly the tested $version payload (no .pdb)" ($bad.Count -eq 0) ($bad -join ', ')
 $changed = Compare-Snapshot $snapA0 (Snapshot $obsA) @("plugins\$name\")
 Check 'nothing else in the OBS folder changed' ($changed.Count -eq 0) ($changed -join ', ')
 Check 'uninstall entry registered (current user)' (Test-Path $appKey)
@@ -131,7 +131,7 @@ Copy-Item $stateA $stateB
 $stateHashB = (Get-FileHash $stateB).Hash
 $snapB0 = Snapshot $obsB
 $code = Run-Setup 'upgrade-b' @('/CURRENTUSER', '/MODE=portable', "/OBSDIR=`"$obsB`"")
-Check 'upgrade 1.0.1 -> 1.1.0 exit code 0' ($code -eq 0) "exit $code"
+Check "upgrade 1.0.1 -> $version exit code 0" ($code -eq 0) "exit $code"
 $bad = Plugin-Matches $obsB
 Check 'upgrade result is exactly the tested payload (old .pdb removed)' ($bad.Count -eq 0) ($bad -join ', ')
 Check 'upgrade keeps plugin settings' ((Get-FileHash $stateB).Hash -eq $stateHashB)

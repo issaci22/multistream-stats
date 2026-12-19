@@ -57,4 +57,49 @@ struct TablePlan {
 
 TablePlan planTable(const TableInput &in, const TablePlan &current, int margin);
 
+// Width the table needs for its first `cells` columns, with names at their
+// minimum (`fullNames` false, the planTable requirement) or natural width.
+// 0 if there is nothing to show as a table (no cells measured).
+int tableWidth(const TableInput &in, int cells, bool fullNames);
+
+// 1.2.0: the dock's two panes. Left: summary and outputs. Right: OBS
+// performance and recording (the native Stats dock's values). They sit side
+// by side with a vertical line ("split") only in wide docks, and only when the
+// left pane keeps the output table with its required columns next to a
+// one-column right pane. The right pane then gets two columns (the native
+// grid, half the height) when the left pane still keeps its required columns
+// with full output names. Any remaining width goes to the left pane.
+// Otherwise the panes stack: left on top, right below.
+//
+// 1.3.0: the user can drag the vertical line. `rightShare` is then the right
+// pane's share of `width` (0 = automatic, as above). The dragged width is
+// clamped: the right pane keeps at least its one-column natural width (values
+// are never cut off), the left pane at least `leftFloor` (below the table's
+// width it shows its outputs as sections, like a narrow dock). The right pane
+// uses two columns once the dragged width holds them. Whether the panes are
+// split at all is decided as in automatic mode.
+struct SplitInput {
+	int width = 0;       // available content width
+	int gap = 0;         // divider plus the padding on both sides of it
+	int leftMin = 0;     // left pane: required table columns, names at their minimum (or the summary, if wider)
+	int leftComfort = 0; // left pane: required table columns, full names (or the summary, if wider)
+	int rightOne = 0;    // right pane content with one label/value column
+	int rightTwo = 0;    // right pane content with two columns
+	int leftFloor = 0;   // 1.3.0: smallest left pane width the divider can be dragged to
+	double rightShare = 0.0; // 1.3.0: dragged divider position (right pane / width); 0 = automatic
+};
+
+struct SplitPlan {
+	bool split = false;
+	int rightColumns = 0; // 1 or 2 when split
+	int rightWidth = 0;   // right pane content width when split
+	bool operator==(const SplitPlan &o) const
+	{
+		return split == o.split && rightColumns == o.rightColumns && rightWidth == o.rightWidth;
+	}
+	bool operator!=(const SplitPlan &o) const { return !(*this == o); }
+};
+
+SplitPlan planSplit(const SplitInput &in, bool wide, const SplitPlan &current, int margin);
+
 } // namespace msd::layout

@@ -11,6 +11,7 @@ target_sources(
     test-frame-window.cpp
     test-displayed-rows.cpp
     test-layout-math.cpp
+    test-recording.cpp
 )
 target_include_directories(msd-core-tests SYSTEM PRIVATE "${CMAKE_SOURCE_DIR}/tests/third_party")
 # doctest forward-declares std types unless told to include the real headers;

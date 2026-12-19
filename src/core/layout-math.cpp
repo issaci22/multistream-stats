@@ -2,6 +2,7 @@
 #include "layout-math.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace msd::layout {
 
@@ -65,6 +66,54 @@ TablePlan planTable(const TableInput &in, const TablePlan &current, int margin)
 	plan.nameWidth = std::clamp(rest, nameMin, std::max(nameMin, in.nameNatural));
 	const int leftover = rest - plan.nameWidth;
 	plan.pad = std::clamp(leftover / (best + 1), 0, std::max(0, in.maxPad));
+	return plan;
+}
+
+int tableWidth(const TableInput &in, int cells, bool fullNames)
+{
+	const int n = std::min(cells, (int)in.cells.size());
+	if (n <= 0)
+		return 0;
+	int sum = 0;
+	for (int k = 0; k < n; ++k)
+		sum += in.cells[(size_t)k];
+	const int name = fullNames ? in.nameNatural : std::min(in.nameMin, in.nameNatural);
+	return in.lead + name + sum + in.spacing * n;
+}
+
+SplitPlan planSplit(const SplitInput &in, bool wide, const SplitPlan &current, int margin)
+{
+	SplitPlan plan;
+	if (!wide || in.rightOne <= 0)
+		return plan;
+	if (!threshold(current.split, in.width, in.leftMin + in.gap + in.rightOne, margin))
+		return plan;
+	plan.split = true;
+	plan.rightColumns = 1;
+	plan.rightWidth = in.rightOne;
+	if (in.rightShare > 0.0) {
+		// Dragged divider (1.3.0).
+		const int maxRight = std::max(in.rightOne, in.width - in.gap - std::max(0, in.leftFloor));
+		const double wanted = std::min(in.rightShare, 1.0) * (double)in.width;
+		int right = std::clamp((int)std::lround(wanted), in.rightOne, maxRight);
+		if (in.rightTwo > in.rightOne && in.rightTwo <= maxRight) {
+			// Hysteresis: the vertical scroll bar coming and going changes
+			// `width` (and so the dragged width) by up to `margin`.
+			const bool twoNow = current.split && current.rightColumns == 2;
+			if (threshold(twoNow, right, in.rightTwo, margin))
+				plan.rightColumns = 2;
+		}
+		plan.rightWidth = right;
+		return plan;
+	}
+	if (in.rightTwo > in.rightOne) {
+		const bool twoNow = current.split && current.rightColumns == 2;
+		const int left = std::max(in.leftMin, in.leftComfort);
+		if (threshold(twoNow, in.width, left + in.gap + in.rightTwo, margin)) {
+			plan.rightColumns = 2;
+			plan.rightWidth = in.rightTwo;
+		}
+	}
 	return plan;
 }
 

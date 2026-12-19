@@ -16,7 +16,7 @@
         "summary": { "rows": "1", "running": "0", "aitum_config": "1" }
       } },
     { "at": 4.2, "action": "probe_layout", "name": "aitum_configured",
-      "expect": { "found": "1", "sections": "1", "values_clipped": "0", "hscroll": "0", "overlaps": "0" } },
+      "expect": { "found": "1", "sections": "0", "values_clipped": "0", "hscroll": "0", "overlaps": "0" } },
     { "at": 4.5, "action": "screenshot", "file": "aitum-configured.png" },
 
     { "at": 6.0, "action": "primary_start" },

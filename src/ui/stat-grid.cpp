@@ -150,6 +150,17 @@ int StatGrid::columnsFor(int width, const Rows &rows) const
 	return msd::layout::gridColumns(width, pair, columnGap(), (int)rows.size(), maxColumns_);
 }
 
+int StatGrid::widthForColumns(int columns) const
+{
+	const Rows rows = visibleRows();
+	const Metrics m = measure(rows, 0, rows.size());
+	const int textCap = fontMetrics().averageCharWidth() * kTextColumnChars;
+	const int value = std::max(m.valueFull, std::min(m.valueHint, textCap));
+	const int pair = m.labelNatural + hSpacing() + value;
+	columns = std::clamp(columns, 1, std::max(1, (int)rows.size()));
+	return columns * pair + (columns - 1) * columnGap();
+}
+
 int StatGrid::heightFor(const Rows &rows, int columns) const
 {
 	const int per = msd::layout::rowsPerColumn((int)rows.size(), columns);

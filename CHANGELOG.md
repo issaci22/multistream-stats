@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.3.0
+
+The second public release. Includes the changes of 1.2.0 below, which was not published.
+
+### Adjustable divider
+- **Drag the vertical line** between your streams (left) and OBS Performance/Recording (right) to resize both sides. The line's whole gap is the grab area, with a resize cursor.
+- The position is remembered across OBS restarts, as a proportion of the dock's width, so it follows when you resize the dock. Tall or narrow docks still stack; the position applies again when the dock is wide.
+- **Double-click the line** or right-click → **Reset Divider Position** to return to the automatic layout.
+- Values are never cut off: the right side keeps at least one full column (two columns, like the native grid, once there is room for them); a narrow left side shows its outputs as sections instead of the table.
+
+### Tests
+- Unit tests for the dragged position (clamping on both sides, two columns, scroll-bar hysteresis).
+- New isolated scenarios `divider-drag` (real mouse events at a 1050 × 300 dock: drag, clamp, resize, tall, reset) and `divider-persist` (position restored after a restart).
+
+## 1.2.0 – not publicly released
+
+One dock instead of two: everything OBS's native Stats dock shows, next to the multistream statistics.
+
+### Two parts, separated by a line
+- **Left:** your streams (summary and outputs), as before.
+- **Right:** OBS Performance and Recording, always visible, also while you are not streaming or recording.
+- **Wide docks:** the parts sit side by side with a vertical line, when the output table still fits next to OBS Performance; with enough width OBS Performance uses two columns like the native grid. **Tall or narrow docks:** stacked, with a horizontal line.
+- OBS Performance can no longer be collapsed (it was easy to miss when collapsed). Expand/Collapse All affect the outputs only. Replaces 1.1.0's "summary and OBS Performance side by side" arrangement.
+
+### New values
+- **Recording:** OBS's own recording with status (Recording, Paused, Starting, Stopping, Not recording), data written, current and average bitrate (same formula as the native dock) and the recorded duration without paused time. The last recording's values stay, greyed out, until the next one starts. A failed start keeps them too.
+- **Disk full in (approx.):** while recording, free space divided by the bitrate averaged over the last 30 s of recording (paused time not counted), updated every second. "Calculating…" for the first 30 s, N/A when not recording.
+- **Disk space available:** yellow below 5 GB, red below 1 GB (like the native dock); shown in TiB above 1 TiB.
+- OBS Performance in the native dock's order: CPU, disk space, disk full in, memory | FPS, render time, rendering lag, encoding lag.
+
+### Tests
+- Unit tests for the recording tracker (events and polling, pause, stop, missed events, counter resets, unknown start), the disk estimate and the pane layout decision.
+- New isolated scenario `recording` (records about 40 s in the test copy, inside the workspace). The test copy's profile now records with its own encoder, because OBS only allows pausing a recording that does not share the stream's encoder.
+
 ## 1.1.0 – first public release
 
 Plugin build of 2026-11-09 for OBS Studio 33. The first version published on GitHub.

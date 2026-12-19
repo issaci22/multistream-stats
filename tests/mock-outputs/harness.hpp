@@ -52,6 +52,8 @@ private:
 	void probeDock(const QJsonObject &step);
 	void toggleSections(const QJsonObject &step);
 	void probeLag(const QJsonObject &step);
+	// 1.2.0: one of our labels by object name: shown text and its state.
+	void probeLabel(const QJsonObject &step);
 
 	QJsonArray steps_;
 	QString outDir_;

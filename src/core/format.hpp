@@ -16,7 +16,7 @@ std::string percent(double pct, int decimals = 1); // "2.9%"
 std::string frames(uint64_t part, uint64_t total, double pct); // "720 / 25142 (2.9%)"
 std::string framesCompact(uint64_t part, double pct);           // "720 (2.9%)" for narrow docks
 std::string count(uint64_t n);              // "25142"
-std::string bytes(uint64_t bytes);          // "512.3 MiB", "3.21 GiB"
+std::string bytes(uint64_t bytes);          // "512.3 MiB", "3.21 GiB", "1.50 TiB"
 std::string duration(uint64_t ns);          // "01:12:44"
 std::string fps(double fps);                // "60.00"
 std::string milliseconds(double ms, int decimals = 1); // "1.2 ms"

@@ -1,5 +1,5 @@
 {
-  "description": "1.0.1 narrow-dock layout: mixed live/dropping/disconnected/SRT-like outputs at 360/320/300/280/260 px floating, sections collapsed and expanded, and 280 px docked. At every width no measured value may be elided, cut off or outside the viewport, no horizontal scroll bar may appear, and every shortened label/value must carry its full text in its tooltip.",
+  "description": "1.0.1 narrow-dock layout: mixed live/dropping/disconnected/SRT-like outputs at 360/320/300/280/260 px floating, sections collapsed and expanded, and 280 px docked. At every width no measured value may be elided, cut off or outside the viewport, no horizontal scroll bar may appear, and every shortened label/value must carry its full text in its tooltip. 1.2.0: sections = output disclosure arrows only (OBS Performance has none): YouTube and the SRT-like output (Kick has failed and left the list; the OBS stream never ran).",
   "steps": [
     { "at": 2.0, "action": "create", "id": "A", "type": "full", "name": "aitum_multi_output_YouTube Horizontal", "width": 1280, "height": 720, "bitrate": 2500, "gpu_scale": true },
     { "at": 2.0, "action": "create", "id": "B", "type": "full", "name": "aitum_multi_output_Kick Output", "width": 854, "height": 480, "bitrate": 1200, "gpu_scale": true, "retries": 1, "retry_delay": 1 },
@@ -47,11 +47,11 @@
 
     { "at": 24.5, "action": "toggle_sections", "expanded": false },
     { "at": 25.5, "action": "probe_layout", "name": "w260-collapsed",
-      "expect": { "found": "1", "sections": ">=3", "sections_expanded": "0", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "mode": "0" } },
+      "expect": { "found": "1", "sections": ">=2", "sections_expanded": "0", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "mode": "0" } },
     { "at": 25.6, "action": "screenshot", "file": "narrow-260-collapsed.png" },
     { "at": 26.5, "action": "toggle_sections", "expanded": true },
     { "at": 27.5, "action": "probe_layout", "name": "w260-expanded",
-      "expect": { "found": "1", "sections": ">=3", "sections_expanded": ">=3", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "mode": "0" } },
+      "expect": { "found": "1", "sections": ">=2", "sections_expanded": ">=2", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "mode": "0" } },
 
     { "at": 28.5, "action": "show_dock", "floating": false, "area": "right", "width": 280 },
     { "at": 30.5, "action": "probe_dock", "name": "docked-280", "expect": { "found": "1", "floating": "0", "width": "<=300" } },

@@ -123,6 +123,7 @@ SystemSnapshot SystemStats::sample(uint64_t nowNs)
 		bfree(path);
 	}
 	s.diskFreeBytes = disk_;
+	s.diskHealth = diskSpaceHealth(s.diskFreeBytes);
 
 	struct obs_video_info ovi = {};
 	if (obs_get_video_info(&ovi) && ovi.fps_den > 0)

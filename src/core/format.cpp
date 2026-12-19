@@ -49,6 +49,8 @@ std::string framesCompact(uint64_t part, double pct)
 std::string bytes(uint64_t b)
 {
 	const double mib = (double)b / (1024.0 * 1024.0);
+	if (mib >= 1024.0 * 1024.0) // 1.2.0: free disk space ("1.50 TiB", not "1536.00 GiB")
+		return printf_str("%.2f TiB", mib / (1024.0 * 1024.0));
 	if (mib >= 1024.0)
 		return printf_str("%.2f GiB", mib / 1024.0);
 	return printf_str("%.1f MiB", mib);

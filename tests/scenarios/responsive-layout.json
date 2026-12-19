@@ -1,5 +1,5 @@
 {
-  "description": "1.1.0 responsive layout with four displayed outputs (OBS stream not streaming, two streaming, one reconnecting): tall/narrow sizes must stack, wide/short sizes must use the native-style overview and output table. At every size: no value elided, clipped or off-screen, no overlapping labels, no horizontal scroll bar, full text in every shortened label's tooltip.",
+  "description": "1.1.0 responsive layout with four displayed outputs (OBS stream not streaming, two streaming, one reconnecting): tall/narrow sizes must stack, wide/short sizes must use the output table. 1.2.0: wide docks with room for the table next to the OBS Performance/Recording pane show the two panes side by side with a vertical line (split); otherwise the panes stack. At every size: no value elided, clipped or off-screen, no overlapping labels, no horizontal scroll bar, full text in every shortened label's tooltip.",
   "steps": [
     { "at": 2.0, "action": "create", "id": "A", "type": "full", "name": "aitum_multi_output_YouTube Horizontal", "width": 1280, "height": 720, "bitrate": 2500, "gpu_scale": true },
     { "at": 2.0, "action": "create", "id": "B", "type": "full", "name": "aitum_multi_output_Kick Output", "width": 854, "height": 480, "bitrate": 1200, "gpu_scale": true, "retries": 1000, "retry_delay": 2 },
@@ -23,12 +23,12 @@
         "summary": { "rows": "4", "live": "2", "reconnecting": "1" }
       } },
     { "at": 11.5, "action": "probe_layout", "name": "tall-260",
-      "expect": { "found": "1", "mode": "0", "side_by_side": "0", "wide": "0", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+      "expect": { "found": "1", "mode": "0", "split": "0", "wide": "0", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
     { "at": 11.6, "action": "screenshot", "file": "tall-260.png" },
 
     { "at": 12.5, "action": "show_dock", "width": 360, "height": 900 },
     { "at": 14.0, "action": "probe_layout", "name": "tall-360",
-      "expect": { "found": "1", "mode": "0", "side_by_side": "0", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+      "expect": { "found": "1", "mode": "0", "split": "0", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
     { "at": 14.1, "action": "screenshot", "file": "tall-360.png" },
 
     { "at": 15.0, "action": "show_dock", "width": 480, "height": 700 },
@@ -38,17 +38,17 @@
 
     { "at": 17.5, "action": "show_dock", "width": 700, "height": 400 },
     { "at": 19.0, "action": "probe_layout", "name": "wide-700",
-      "expect": { "found": "1", "wide": "1", "mode": "1", "table_columns": ">=4", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+      "expect": { "found": "1", "wide": "1", "split": "0", "mode": "1", "table_columns": ">=4", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
     { "at": 19.1, "action": "screenshot", "file": "wide-700.png" },
 
     { "at": 20.0, "action": "show_dock", "width": 1000, "height": 260 },
     { "at": 21.5, "action": "probe_layout", "name": "wide-1000",
-      "expect": { "found": "1", "wide": "1", "mode": "1", "table_columns": "5", "side_by_side": "1", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+      "expect": { "found": "1", "wide": "1", "mode": "1", "table_columns": ">=4", "split": "1", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
     { "at": 21.6, "action": "screenshot", "file": "wide-1000.png" },
 
     { "at": 22.5, "action": "show_dock", "width": 1400, "height": 240 },
     { "at": 24.0, "action": "probe_layout", "name": "wide-1400",
-      "expect": { "found": "1", "wide": "1", "mode": "1", "table_columns": "5", "side_by_side": "1", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+      "expect": { "found": "1", "wide": "1", "mode": "1", "table_columns": ">=4", "split": "1", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
     { "at": 24.1, "action": "screenshot", "file": "wide-1400.png" },
 
     { "at": 25.0, "action": "toggle_sections", "expanded": true },
@@ -66,7 +66,7 @@
 
     { "at": 31.0, "action": "show_dock", "width": 360, "height": 900, "x": 60, "y": 30 },
     { "at": 32.5, "action": "probe_layout", "name": "back-to-tall",
-      "expect": { "found": "1", "mode": "0", "side_by_side": "0", "sections_expanded": ">=3", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0" } },
+      "expect": { "found": "1", "mode": "0", "split": "0", "sections_expanded": ">=3", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0" } },
     { "at": 32.6, "action": "screenshot", "file": "back-to-tall.png" },
 
     { "at": 33.0, "action": "show_dock", "dock": "statsDock", "width": 1000, "height": 260, "x": 60, "y": 400 },

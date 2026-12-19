@@ -13,7 +13,7 @@
 
 ## Platforms and packages
 
-Version 1.1.0 is provided for **Windows x64** and **Linux x86_64**. Linux is tested on Ubuntu 26.04 only. macOS support is planned for a future release. Development and compatibility testing are not yet complete. No release date is currently available.
+Version 1.3.0 is provided for **Windows x64** and **Linux x86_64**. Linux is tested on Ubuntu 26.04 only. macOS support is planned for a future release. Development and compatibility testing are not yet complete. No release date is currently available.
 
 | Platform | Architecture | Packages | Installs into |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Not available: macOS ([see below](#macos)), Windows on ARM (OBS's native ARM64 b
 | Windows | Installer ("Standard OBS Studio"), ZIP | Installer ("Portable OBS Studio folder", detected or browsed, no admin rights), ZIP | ZIP |
 | Linux | .deb (system), .tar.xz (user) | `OBS_PLUGINS_PATH` (OBS started with `--portable` ignores `~/.local/share`) | .tar.xz |
 
-## Verification status of 1.1.0
+## Verification status of 1.3.0
 
 What has actually been checked for each platform. "CI VM" means a GitHub Actions virtual machine, which has no GPU and no real streaming; on Linux, OBS runs there on a virtual display (Xvfb). This table is updated before each release; a platform is never described as tested beyond what is listed here.
 
@@ -39,17 +39,15 @@ What has actually been checked for each platform. "CI VM" means a GitHub Actions
 | Compiled | Yes (MSVC 14.51, OBS 33.0.1 SDK) | Yes (CI VM: GCC, `obs-studio` 33.0.0 from the official OBS PPA, system Qt 6) |
 | Unit tests | Pass | Pass (CI VM) |
 | Packages built and verified (contents, checksums) | Yes (installer and ZIP) | Yes (CI VM: .deb and .tar.xz; files compared with the build, no debug symbols inside, checksums) |
-| Installer or package tested (install, upgrade, uninstall, settings kept) | Portable OBS: yes (install, reinstall, upgrade from 1.0.1, downgrade guard, refusal while OBS runs, uninstall). Standard OBS: yes on a CI VM² (official OBS 33.0.1 installer; silent install, plugin loads, uninstall, settings kept) | .deb: install, reinstall, removal, settings kept (CI VM). .tar.xz: per-user install (CI VM) |
+| Installer or package tested (install, upgrade, uninstall, settings kept) | Portable OBS: yes (install, reinstall, upgrade from 1.0.1, downgrade guard, refusal while OBS runs, uninstall). Standard OBS: yes on a CI VM¹ (official OBS 33.0.1 installer; silent install, plugin loads, uninstall, settings kept) | .deb: install, reinstall, removal, settings kept (CI VM). .tar.xz: per-user install (CI VM) |
 | Full isolated regression (mock outputs, DPI scales, layouts, lag window, real Aitum to a loopback server) | Pass | – |
-| Plugin loads in OBS, dock registers | Yes (isolated OBS 33.0.1 copies; CI VMs² with portable and standard OBS 33.0.1) | Yes (CI VM: OBS 33.0.0, installed from the .deb and from the .tar.xz) |
-| Loads on a real computer | Yes¹ (maintainer's PC, OBS 33.0.1 portable) | not yet |
-| Real-world streaming | Yes¹ (OBS 33.0.1 + Aitum Multistream 1.0.9, live destination) | not yet |
+| Plugin loads in OBS, dock registers | Yes (isolated OBS 33.0.1 copies; CI VMs¹ with portable and standard OBS 33.0.1) | Yes (CI VM: OBS 33.0.0, installed from the .deb and from the .tar.xz) |
+| Loads on a real computer | Yes (maintainer's PC, OBS 33.0.3 portable, including recordings up to 58 minutes) | not yet |
+| Real-world streaming | Not yet with 1.3.0 (1.1.0: yes, OBS 33.0.1 + Aitum Multistream 1.0.9, live destination) | not yet |
 
-The Windows DLL in the 1.1.0 packages (SHA-256 `a4db862a…8e680c60da`, listed in `packaging/windows/known-good-payloads.json`) passed every Windows check above that has no footnote. The packages contain exactly this file.
+The Windows DLL in the 1.3.0 packages (SHA-256 `61e0007f…f6b4b8fd`, listed in `packaging/windows/known-good-payloads.json`) is the file that passed the full isolated regression and the portable installer tests, and runs on the maintainer's PC. The packages contain exactly this file.
 
-¹ This was verified with the maintainer's pre-release build of 1.1.0 (SHA-256 `0bc2d220…428b2a07`). It has the same source code, compiler and data files as the published DLL. The published DLL was linked so that it names only its debug-symbol file instead of the folder it was built in; that record is shorter, so some read-only data sits a few bytes earlier. Apart from those addresses, code, imports, exports and resources are identical.
-
-² CI builds the plugin itself and packages that build with the same installer script as the release installer. The release installer contains the DLL listed above instead.
+¹ CI builds the plugin itself and packages that build with the same installer script as the release installer. The release installer contains the DLL listed above instead.
 
 ## Other Linux distributions
 
@@ -67,7 +65,7 @@ This is not tested. Reports (working or not) are welcome as issues; please inclu
 
 macOS support is planned for a future release. Development and compatibility testing are not yet complete. No release date is currently available.
 
-Version 1.1.0 has no macOS package. The macOS build configuration stays in the source tree for that work ([BUILDING.md](BUILDING.md#macos-future-development-not-released)).
+Version 1.3.0 has no macOS package. The macOS build configuration stays in the source tree for that work ([BUILDING.md](BUILDING.md#macos-future-development-not-released)).
 
 ## Flatpak
 
@@ -83,7 +81,7 @@ The proper way is a Flathub extension (`com.obsproject.Studio.Plugin.MultiStream
 
 ## Code signing
 
-| Platform | 1.1.0 |
+| Platform | 1.3.0 |
 |---|---|
 | Windows | Installer and DLL are **not** Authenticode-signed. SmartScreen shows "Windows protected your PC"; choose More info → Run anyway. |
 | Linux | Packages are not GPG-signed; verify them with `SHA256SUMS.txt`. |

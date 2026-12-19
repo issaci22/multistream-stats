@@ -1,0 +1,74 @@
+{
+  "description": "1.2.0 recording and system statistics. Uses OBS's own recording with the isolated test copy's profile (Simple mode, x264 1000 kb/s, Hybrid MP4; files go to test-env\\recordings inside the workspace). Idle: OBS Performance values are shown, the recording is 'Not recording' and 'Disk full in' is N/A. Recording: data, bitrate and duration measured, 'Disk full in' calculating. Paused: state Paused, duration frozen. After 30 s of recorded time (pause not counted): 'Disk full in' has a value. Stopped: the last recording's values stay (muted). Layout: wide dock split into two panes, tall dock stacked, while recording.",
+  "steps": [
+    { "at": 2.0, "action": "show_dock", "width": 1000, "height": 320, "x": 60, "y": 30 },
+    { "at": 3.5, "action": "checkpoint", "name": "idle",
+      "expect": {
+        "rows": { "primary": { "shown": "1", "state": "Idle" } },
+        "recording": { "state": "Inactive", "session": "0", "running": "0", "bytes": "na", "kbps": "na", "duration_ms": "na", "disk_free": ">0", "disk_full_s": "na" },
+        "summary": { "rows": "1", "running": "0" }
+      } },
+    { "at": 3.6, "action": "probe_layout", "name": "idle-wide",
+      "expect": { "found": "1", "wide": "1", "split": "1", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+    { "at": 3.7, "action": "probe_label", "name": "idle-state", "object": "msd-rec-status",
+      "expect": { "found": "1", "visible": "1", "text": "Not recording", "muted": "1" } },
+    { "at": 3.8, "action": "probe_label", "name": "idle-disk-full", "object": "msd-perf-disk-full-in",
+      "expect": { "found": "1", "visible": "1", "na": "1", "muted": "1" } },
+    { "at": 3.9, "action": "probe_label", "name": "idle-render-lag", "object": "msd-perf-render-lag",
+      "expect": { "found": "1", "visible": "1", "na": "0" } },
+    { "at": 4.0, "action": "screenshot", "file": "idle-wide.png" },
+
+    { "at": 5.0, "action": "record_start" },
+    { "at": 10.0, "action": "checkpoint", "name": "recording",
+      "expect": {
+        "recording": { "state": "Recording", "session": "1", "running": "1", "start": "1", "bytes": ">0", "kbps": ">0", "avg": ">0", "duration_ms": ">=3000", "estimate": "na", "disk_full_s": "na" },
+        "summary": { "running": "0" }
+      } },
+    { "at": 10.2, "action": "probe_label", "name": "recording-state", "object": "msd-rec-status",
+      "expect": { "found": "1", "visible": "1", "text": "Recording", "muted": "0" } },
+    { "at": 10.3, "action": "probe_label", "name": "calculating", "object": "msd-perf-disk-full-in",
+      "expect": { "found": "1", "na": "0", "muted": "1" } },
+    { "at": 10.4, "action": "probe_layout", "name": "recording-wide",
+      "expect": { "found": "1", "wide": "1", "split": "1", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+    { "at": 10.5, "action": "screenshot", "file": "recording-wide.png" },
+
+    { "at": 12.0, "action": "record_pause" },
+    { "at": 15.0, "action": "checkpoint", "name": "paused",
+      "expect": { "recording": { "state": "Paused", "running": "1", "paused_ms": ">=2000", "duration_ms": "<8000" } } },
+    { "at": 15.2, "action": "probe_label", "name": "paused-state", "object": "msd-rec-status",
+      "expect": { "found": "1", "text": "Paused" } },
+    { "at": 15.3, "action": "screenshot", "file": "paused-wide.png" },
+    { "at": 17.0, "action": "record_unpause" },
+    { "at": 19.5, "action": "checkpoint", "name": "unpaused",
+      "expect": { "recording": { "state": "Recording", "paused_ms": ">=4000", "duration_ms": "<11000", "kbps": ">0" } } },
+
+    { "at": 44.0, "action": "checkpoint", "name": "estimate",
+      "expect": { "recording": { "state": "Recording", "duration_ms": ">=30000", "estimate": ">0", "disk_full_s": ">0" } } },
+    { "at": 44.2, "action": "probe_label", "name": "disk-full", "object": "msd-perf-disk-full-in",
+      "expect": { "found": "1", "na": "0", "muted": "0" } },
+    { "at": 44.3, "action": "screenshot", "file": "estimate-wide.png" },
+
+    { "at": 45.0, "action": "show_dock", "width": 360, "height": 900 },
+    { "at": 46.5, "action": "probe_layout", "name": "recording-tall",
+      "expect": { "found": "1", "wide": "0", "split": "0", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+    { "at": 46.6, "action": "screenshot", "file": "recording-tall.png" },
+
+    { "at": 48.0, "action": "record_stop" },
+    { "at": 52.0, "action": "checkpoint", "name": "stopped",
+      "expect": { "recording": { "state": "Inactive", "session": "1", "running": "0", "bytes": ">0", "kbps": "na", "avg": ">0", "duration_ms": ">=30000", "estimate": "na", "disk_full_s": "na" } } },
+    { "at": 52.2, "action": "probe_label", "name": "stopped-state", "object": "msd-rec-status",
+      "expect": { "found": "1", "text": "Not recording", "muted": "1" } },
+    { "at": 52.3, "action": "probe_layout", "name": "stopped-tall",
+      "expect": { "found": "1", "split": "0", "values_clipped": "0", "values_elided": "0", "values_offscreen": "0", "hscroll": "0", "overlaps": "0", "tips_missing": "0" } },
+    { "at": 52.4, "action": "screenshot", "file": "stopped-tall.png" },
+    { "at": 53.0, "action": "show_dock", "width": 1000, "height": 320 },
+    { "at": 54.5, "action": "screenshot", "file": "stopped-wide.png" },
+    { "at": 55.0, "action": "show_dock", "dock": "statsDock", "width": 1000, "height": 320, "x": 60, "y": 400 },
+    { "at": 56.0, "action": "screenshot", "dock": "statsDock", "file": "native-stats.png" },
+    { "at": 57.0, "action": "quit" }
+  ],
+  "log_expect": [
+    { "pattern": "\\[multistream-stats\\] recording: session started \\(mp4_output, start event\\)", "count": "1" },
+    { "pattern": "\\[multistream-stats\\] recording: session ended", "count": "1" }
+  ]
+}

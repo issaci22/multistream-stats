@@ -56,6 +56,14 @@ if (-not $SkipLive) {
     }
     $res = & "$t\run-scenario.ps1" -Scenario (Join-Path $root 'tests\scenarios\first-open.json') -FreshDockState 2>&1 | ForEach-Object { "$_" }
     Add-Result 'isolated: first-open (360 px)' (($res | Select-Object -Last 1) -match 'PASS') (($res | Where-Object { $_ -match 'checks:' }) -replace '\s+', ' ')
+    # 1.2.0: OBS's own recording (files in test-env\recordings), disk estimate, split/stacked panes.
+    $res = & "$t\run-scenario.ps1" -Scenario (Join-Path $root 'tests\scenarios\recording.json') 2>&1 | ForEach-Object { "$_" }
+    Add-Result 'isolated: recording + system pane' (($res | Select-Object -Last 1) -match 'PASS') (($res | Where-Object { $_ -match 'checks:' }) -replace '\s+', ' ')
+    # 1.3.0: draggable divider (drag, clamp, resize, reset), then restored after a restart (must run in this order).
+    foreach ($s in 'divider-drag', 'divider-persist') {
+        $res = & "$t\run-scenario.ps1" -Scenario (Join-Path $root "tests\scenarios\$s.json") 2>&1 | ForEach-Object { "$_" }
+        Add-Result "isolated: $s" (($res | Select-Object -Last 1) -match 'PASS') (($res | Where-Object { $_ -match 'checks:' }) -replace '\s+', ' ')
+    }
     $res = & "$t\run-scenario.ps1" -Scenario (Join-Path $root 'tests\scenarios\lag-window.json') -ExtraEnv @{ MSD_MOCK_STARTUP_LAG_MS = '300'; MSD_MOCK_STARTUP_LAG_TICKS = '12' } 2>&1 | ForEach-Object { "$_" }
     $probe = Select-String -Path (Join-Path $root 'test-env\results\lag-window\obs.log') -Pattern 'PROBE lag ' -ErrorAction SilentlyContinue | Select-Object -First 1
     $pd = if ($probe -and $probe.Line -match 'diff_total=(\S+) .*diff_lagged=(\S+) ') { "window diff: $($Matches[1]) frames, $($Matches[2]) lagged" } else { '' }

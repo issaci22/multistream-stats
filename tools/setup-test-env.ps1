@@ -147,7 +147,12 @@ VBitrate=1000
 ABitrate=128
 StreamEncoder=x264
 Preset=veryfast
+RecQuality=Small
+RecEncoder=x264
 "@ | Write-NoBom "$profileDir\basic.ini"
+# 1.2.0: the recording has its own encoder (RecQuality not "Stream"), because
+# OBS 33 only allows pausing a recording that does not share the stream's
+# encoder (OBSBasic::UpdateIsRecordingPausable). Files go to $recPath.
 
 # Primary stream goes to the loopback server only (placeholder key).
 '{"type":"rtmp_custom","settings":{"server":"rtmp://127.0.0.1:1935/live","key":"primary","use_auth":false,"bwtest":false}}' |

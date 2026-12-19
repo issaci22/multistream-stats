@@ -8,5 +8,13 @@
       "data/manifest.json": "8044f6cb81752d7eb82f6d2a2962e06578bac7a310d690719560b8f54312a42b",
       "data/locale/en-US.ini": "4f87cf80c3f95a8ca7d1c03ae9b6de4d6c46b26e1768df1ed424f7d795691708"
     }
+  },
+  "1.3.0": {
+    "tested": "1.3.0 build, 2026-12-12: MSVC, OBS 33.0.1 SDK, linked with /PDBALTPATH. Full isolated regression and the Windows installer suite passed with exactly these files; in use on the maintainer's PC (OBS 33.0.3).",
+    "files": {
+      "obs-multistream-stats.dll": "61e0007f35b6e346e60c9eb48dc5e7bf162c5d1090a169c12c4d87aaf6b4b8fd",
+      "data/manifest.json": "584ce4ac35840fd5084bd0efe956d5f5cb2be08dc5c01dbbdc06c430d890d998",
+      "data/locale/en-US.ini": "10c7926346d6214305e625cb5d57217ad6e9c3731eab9ab9155c7d6254c02904"
+    }
   }
 }

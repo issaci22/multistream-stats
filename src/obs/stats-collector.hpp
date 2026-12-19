@@ -9,13 +9,15 @@
 //    known are touched (weak refs only inside the enumeration callback).
 //    The short interval keeps the window in which a fast-connecting output
 //    could start before its signals are connected small.
-//  * statistics (1000 ms): samples tracked outputs, updates the registry and,
-//    while the dock is visible, OBS-wide stats + publishes a snapshot.
-//    Sampling continues while hidden so session counters stay correct.
+//  * statistics (1000 ms): samples tracked outputs and OBS's recording output
+//    (1.2.0), updates the registry and, while the dock is visible, OBS-wide
+//    stats + publishes a snapshot. Sampling continues while hidden so session
+//    counters (and the recording's 30 s disk estimate) stay correct.
 #pragma once
 
 #include "aitum-bridge.hpp"
 #include "output-tracker.hpp"
+#include "recording-stats.hpp"
 #include "system-stats.hpp"
 
 #include <core/session-registry.hpp>
@@ -76,6 +78,7 @@ private:
 
 	SessionRegistry registry_;
 	std::unique_ptr<SystemStats> system_;
+	RecordingStats recording_;
 	AitumBridge aitum_;
 
 	QTimer discoveryTimer_;

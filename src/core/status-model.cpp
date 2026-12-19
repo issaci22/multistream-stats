@@ -95,4 +95,15 @@ Health renderTimeHealth(const Metric<double> &renderMs, double targetFps)
 	return Health::Good;
 }
 
+Health diskSpaceHealth(const Metric<uint64_t> &freeBytes)
+{
+	if (!freeBytes.has())
+		return Health::Inactive;
+	if (freeBytes.value() < Thresholds::DiskDangerBytes)
+		return Health::Bad;
+	if (freeBytes.value() < Thresholds::DiskWarningBytes)
+		return Health::Warning;
+	return Health::Good;
+}
+
 } // namespace msd
